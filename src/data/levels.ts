@@ -7,6 +7,7 @@ import { P_PIPA, pipaDecs, pipaGains, pipaLyrics, pipaNotes, pipaSegs, pipaTimes
 import { P_FROG, frogDecs, frogGains, frogNotes, frogSegs, frogTimes } from './frog';
 import { P_MONTAGEM, montagemDecs, montagemGains, montagemNotes, montagemSegs, montagemTimes } from './montagem';
 import { P_LANQIJI, lanqijiDecs, lanqijiGains, lanqijiLyrics, lanqijiNotes, lanqijiSegs, lanqijiTimes } from './lanqiji';
+import { P_PIRUWO, PIRUWO_BPM, PIRUWO_PHASE, PIRUWO_TPB, piruwoSegs, piruwoTimes } from './piruwo';
 import { proofSteps } from './proof';
 
 const COMMON = {
@@ -200,5 +201,24 @@ export const LEVELS: LevelDef[] = [
     gemEvery: 16,
     lyrics: lanqijiLyrics(),
     mosquito: true
+  },
+  {
+    ...COMMON,
+    key: 'piruwo',
+    piruwo: true,
+    name: '譬如我',
+    tag: 'VOCALOID / 148.0 BPM / ' + piruwoTimes().length + ' TURNS',
+    bpm: PIRUWO_BPM,
+    tpb: PIRUWO_TPB,
+    phase: PIRUWO_PHASE,
+    p: P_PIRUWO,
+    segs: piruwoSegs(),
+    root: 57,
+    shuffle: false,
+    oneNotePerTurn: true,
+    notes: null,
+    turnTimes: piruwoTimes(),
+    gemEvery: 12,
+    lyrics: null
   }
 ];

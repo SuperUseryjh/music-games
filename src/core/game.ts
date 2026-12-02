@@ -161,7 +161,7 @@ export function beginPlay() {
   }
   if (custom.active && custom.buffer) startCustom(G.pendingFrom / G.world.speed);
   const L = G.world.L;
-  if (L.rain || L.meta || L.nsa || L.dongnan || L.pipa || L.frog || L.montagem || L.lanqiji)
+  if (L.rain || L.meta || L.nsa || L.dongnan || L.pipa || L.frog || L.montagem || L.lanqiji || L.piruwo)
     startBacking(G.pendingFrom / G.world.speed);
   G.beatNext = Math.max(0, Math.ceil((gameTime() - G.world.phase) / G.world.spb));
 }

@@ -15,6 +15,7 @@ import {
   stopCustom
 } from '../core/audio';
 import { armAudio, beginCountdown, pauseGame, resumeGame, retry, setLevel } from '../core/game';
+import { chartToLevel, type ChartFile } from '../core/chartFormat';
 import type { LevelDef } from '../types';
 
 export function backToMenu() {
@@ -482,8 +483,86 @@ function importAudioFile(f: File) {
   fr.readAsArrayBuffer(f);
 }
 
+/** 载入制谱器导出的谱面：可一次多选「音频 + .json」；只有 JSON 时按静音谱面载入。 */
+function importChartBundle(files: FileList) {
+  const st = $('upStatus');
+  let audioFile: File | null = null;
+  let jsonFile: File | null = null;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (/\.json$/i.test(f.name)) jsonFile = f;
+    else if (f.type.indexOf('audio') === 0 || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name)) audioFile = f;
+  }
+  if (!jsonFile) {
+    st.textContent = '请同时选中音频与制谱器导出的 .json（可一次多选）';
+    return;
+  }
+  st.textContent = '正在读取谱面…';
+  const reader = new FileReader();
+  reader.onload = () => {
+    let chart: ChartFile;
+    try {
+      chart = JSON.parse(String(reader.result)) as ChartFile;
+    } catch {
+      st.textContent = '谱面 JSON 解析失败';
+      return;
+    }
+    const apply = (buf: AudioBuffer | null) => {
+      const L = chartToLevel(chart, buf, audioFile ? audioFile.name.replace(/\.[^.]+$/, '') : '自制谱面');
+      L.buf = buf;
+      custom.buffer = buf;
+      if (custom.index >= 0) LEVELS[custom.index] = L;
+      else {
+        custom.index = LEVELS.length;
+        LEVELS.push(L);
+      }
+      st.innerHTML =
+        '<b>已就绪</b>：' +
+        esc(L.name) +
+        ' · ' +
+        L.segs.length +
+        ' 段 · ' +
+        (L.turnTimes ? L.turnTimes.length : 0) +
+        ' 拐，点上方新卡片开始。';
+      renderLevelList();
+    };
+    if (!audioFile) {
+      apply(null);
+      return;
+    }
+    Audio_.init();
+    Audio_.setEnabled(save.sound);
+    Audio_.resume();
+    if (!Audio_.ctx) {
+      st.textContent = '当前浏览器不支持 Web Audio，谱面已按静音载入';
+      apply(null);
+      return;
+    }
+    const fr = new FileReader();
+    fr.onload = () => {
+      Audio_.ctx!.decodeAudioData(
+        (fr.result as ArrayBuffer).slice(0),
+        (buf) => apply(buf),
+        () => {
+          st.textContent = '音频解码失败，谱面已按静音载入';
+          apply(null);
+        }
+      );
+    };
+    fr.onerror = () => apply(null);
+    fr.readAsArrayBuffer(audioFile);
+  };
+  reader.readAsText(jsonFile);
+}
+
 export function bindUI() {
   $('btnPick').addEventListener('click', () => $<HTMLInputElement>('fileAudio').click());
+  $('btnImportChart').addEventListener('click', () => $<HTMLInputElement>('fileChart').click());
+  $<HTMLInputElement>('fileChart').addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.files && input.files.length) importChartBundle(input.files);
+    input.value = '';
+  });
   $<HTMLInputElement>('fileAudio').addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
     const f = input.files && input.files[0];

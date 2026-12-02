@@ -66,6 +66,7 @@ export interface LevelDef {
   frog?: boolean;
   montagem?: boolean;
   lanqiji?: boolean;
+  piruwo?: boolean;
   rockHead?: boolean;
   mosquito?: boolean;
   proof?: string[][];

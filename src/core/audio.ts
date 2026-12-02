@@ -396,6 +396,22 @@ export const lanqijiBacking: BackingLayer = {
   vol: 0.85
 };
 
+/** 《譬如我》：谱面按原曲时间轴生成，偏移为 0。 */
+export const piruwoBacking: BackingLayer = {
+  buf: null,
+  el: null,
+  elSrc: null,
+  playing: false,
+  pausedByGame: false,
+  gen: 0,
+  timer: 0,
+  gain: null,
+  on: true,
+  loop: false,
+  offset: 0,
+  vol: 0.85
+};
+
 export const ALL_BACKINGS = [
   backing,
   metaBacking,
@@ -405,7 +421,8 @@ export const ALL_BACKINGS = [
   frogBacking,
   montagemBacking,
   montagemSlowBacking,
-  lanqijiBacking
+  lanqijiBacking,
+  piruwoBacking
 ];
 
 /* URL 参数微调（与旧版一致）：
@@ -500,6 +517,7 @@ export function activeBacking(): BackingLayer | null {
   if (L.frog) return frogBacking;
   if (L.montagem) return MONT_SLOW ? montagemSlowBacking : montagemBacking;
   if (L.lanqiji) return lanqijiBacking;
+  if (L.piruwo) return piruwoBacking;
   return null;
 }
 
@@ -720,7 +738,8 @@ const BACKING_FILES: [BackingLayer, string][] = [
   [frogBacking, 'frog_bg.mp3'],
   [montagemBacking, 'montagem_bg.mp3'],
   [montagemSlowBacking, 'montagem_bg_slow.mp3'],
-  [lanqijiBacking, 'lanqiji_bg.mp3']
+  [lanqijiBacking, 'lanqiji_bg.mp3'],
+  [piruwoBacking, 'piruwo_bg.mp3']
 ];
 
 /** 背景音缺失时静默跳过：没有 public/audio 也能正常游玩（只是没有原曲）。 */

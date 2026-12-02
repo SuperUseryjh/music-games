@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050508" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>折线节拍 · 制谱器</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/editor/editor.css" />
+</head>
+
+<body>
+    <div id="app">
+        <header class="top">
+            <div class="brand">BEATLINE<span>/ CHART EDITOR</span></div>
+            <div class="topActions">
+                <label class="btn ghost">载入音频<input id="fileAudio" type="file" accept="audio/*" hidden /></label>
+                <label class="btn ghost">载入谱面<input id="fileChart" type="file"
+                        accept=".json,application/json" hidden /></label>
+                <button class="btn" id="btnExportJson">导出 JSON</button>
+                <button class="btn primary" id="btnExportTs">导出 TS</button>
+                <a class="btn ghost" href="./index.html">返回游戏</a>
+            </div>
+        </header>
+
+        <main>
+            <aside class="panel">
+                <div class="groupTitle">谱面信息</div>
+                <label class="field"><span>曲名</span><input id="inName" type="text" placeholder="自制谱面" /></label>
+                <label class="field"><span>Key</span><input id="inKey" type="text" placeholder="custom" /></label>
+
+                <div class="groupTitle">节拍</div>
+                <div class="fieldRow">
+                    <label class="field"><span>BPM</span><input id="inBpm" type="number" min="30" max="400"
+                            step="0.01" value="160" /></label>
+                    <label class="field"><span>TPB</span><input id="inTpb" type="number" min="1" max="16" step="1"
+                            value="8" /></label>
+                </div>
+                <div class="fieldRow">
+                    <label class="field"><span>Phase (s)</span><input id="inPhase" type="number" step="0.01"
+                            value="0" /></label>
+                    <label class="field"><span>起始方向</span>
+                        <select id="inStartDir">
+                            <option value="0">横向 →</option>
+                            <option value="1">纵向 ↓</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="fieldRow">
+                    <label class="field"><span>吸附</span>
+                        <select id="inSnap">
+                            <option value="1">1 拍</option>
+                            <option value="2">1/2 拍</option>
+                            <option value="4" selected>1/4 拍</option>
+                            <option value="8">1/8 拍</option>
+                        </select>
+                    </label>
+                    <label class="field"><span>宝石间隔</span><input id="inGem" type="number" min="1" step="1"
+                            value="12" /></label>
+                </div>
+
+                <label class="check"><input id="inOneNote" type="checkbox" checked /><span>一拐一音（无旋律合成）</span></label>
+                <label class="check"><input id="inClick" type="checkbox" checked /><span>播放节拍提示音</span></label>
+
+                <div class="stats" id="stats">0 拐 · 0 段</div>
+
+                <div class="panelActions">
+                    <button class="btn ghost sm" id="btnFillBeats">按拍铺满</button>
+                    <button class="btn ghost sm" id="btnDelete">删除选中</button>
+                    <button class="btn ghost sm" id="btnClear">清空</button>
+                </div>
+
+                <p class="hint">
+                    时间轴：点击空白处添加拐角，拖动标记微调，双击标记删除；顶部标尺点击可跳转播放位置。<br />
+                    空格播放 / 暂停，Delete 删除选中。<br />
+                    点位会吸附到当前节拍网格；导出 JSON 后可在游戏选歌页「导入谱面」里和音频一起载入。
+                </p>
+            </aside>
+
+            <section class="stage">
+                <div class="transport">
+                    <button class="btn sm" id="btnPlay">▶ 播放</button>
+                    <span class="clock"><b id="timeNow">0.000</b> / <span id="timeTotal">0.000</span> s</span>
+                    <label class="zoom">缩放<input id="zoom" type="range" min="24" max="360" value="96" /></label>
+                    <span class="status" id="status">先载入一段音频</span>
+                </div>
+
+                <div class="timelineScroll" id="scroll">
+                    <div class="timelineInner" id="inner">
+                        <canvas id="wave"></canvas>
+                        <div id="playhead"></div>
+                    </div>
+                </div>
+
+                <div class="previewRow">
+                    <div class="previewBox">
+                        <canvas id="pathCanvas"></canvas>
+                        <span class="pvLabel">TRACK PREVIEW</span>
+                    </div>
+                    <div class="chartInfo" id="chartInfo">还没有拐角</div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+</body>
+
+</html>

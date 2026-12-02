@@ -123,6 +123,8 @@
                     <button class="tg on" id="tgGuide"><span class="dot"></span>引导线</button>
                     <button class="tg on" id="tgSound"><span class="dot"></span>声音</button>
                     <button class="tg on" id="tgPitch"><span class="dot"></span>保持音高</button>
+                    <button class="tg" id="btnImportChart"><span class="dot"></span>导入谱面</button>
+                    <a class="tg" href="./editor.html" target="_blank" rel="noreferrer"><span class="dot"></span>制谱器</a>
                 </div>
                 <div class="bgmAdjust"><span class="bgmLabel">音乐延迟</span><button class="btn ghost sm" id="bgmMinus"
                         title="音乐提前 0.1 秒">−</button><span class="bgmVal" id="bgmVal">0.0s</span><button
@@ -132,6 +134,7 @@
             <div class="hidden">
                 <button id="btnPick">＋ 选择本地音频</button>
                 <input type="file" id="fileAudio" accept="audio/*">
+                <input type="file" id="fileChart" accept="audio/*,.json,application/json" multiple>
                 <div id="upStatus"></div>
             </div>
         </div>
