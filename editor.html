@@ -22,7 +22,7 @@
                 <button class="btn" id="btnExportJson">导出 JSON</button>
                 <button class="btn" id="btnExportTs">导出 TS</button>
                 <button class="btn" id="btnExportBl">导出 .blchart</button>
-                <button class="btn primary" id="btnUpload">上传到云端</button>
+                <button class="btn primary" id="btnUpload">推送为新谱面</button>
                 <a class="btn ghost" href="./index.html">返回游戏</a>
             </div>
         </header>
@@ -46,6 +46,16 @@
                         <div class="panelActions">
                             <button class="btn ghost sm" id="btnAccLogout">退出登录</button>
                         </div>
+                    </div>
+                </div>
+
+                <div class="groupTitle">我的云端谱面</div>
+                <div class="myCharts">
+                    <div class="myList" id="myList">登录后在这里管理已推送的谱面</div>
+                    <div class="panelActions">
+                        <button class="btn ghost sm" id="btnMyRefresh">刷新</button>
+                        <button class="btn ghost sm" id="btnPushSelected">覆盖所选</button>
+                        <button class="btn ghost sm" id="btnDeleteSelected">删除所选</button>
                     </div>
                 </div>
 

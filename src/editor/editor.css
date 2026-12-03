@@ -263,6 +263,56 @@ main {
   border-color: rgba(34, 211, 238, .55);
 }
 
+/* 我的云端谱面 */
+.myCharts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.myList {
+  max-height: 132px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .45);
+}
+
+.myRow {
+  padding: 5px 7px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, .035);
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.myRow:hover {
+  background: rgba(255, 255, 255, .07);
+}
+
+.myRow.sel {
+  border-color: rgba(34, 211, 238, .6);
+  background: rgba(34, 211, 238, .1);
+}
+
+.myRow b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myRow span {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(255, 255, 255, .4);
+}
+
 /* ---------- 舞台 ---------- */
 
 .stage {

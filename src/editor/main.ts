@@ -428,15 +428,102 @@ function saveBlob(filename: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* ---------------- 云端：账号 / 导出 / 上传 ---------------- */
+/* ---------------- 云端：账号 / 我的谱面 / 推送 / 删除 ---------------- */
+
+interface MyChart {
+  id: number;
+  title: string;
+  bpm: number;
+  turns: number;
+  duration: number;
+  musicName?: string | null;
+  musicSize?: number | null;
+  updatedAt: number;
+}
+
+let myCharts: MyChart[] = [];
+let selectedChartId = 0;
+let lastUserId = 0;
+
+function fmtTime(ts: number) {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function renderMyCharts() {
+  const box = $('myList');
+  if (!cloud.user) {
+    box.textContent = '登录后在这里管理已推送的谱面';
+    return;
+  }
+  if (!myCharts.length) {
+    box.textContent = '还没有推送过谱面 · 点右上角「推送为新谱面」';
+    return;
+  }
+  box.innerHTML = myCharts
+    .map((c) => {
+      const meta = [
+        '#' + c.id,
+        Math.round(Number(c.bpm) || 0) + ' BPM',
+        c.turns + ' 拐',
+        c.musicName ? '含音频' : '无音频',
+        fmtTime(c.updatedAt)
+      ].join(' · ');
+      return (
+        '<div class="myRow' +
+        (c.id === selectedChartId ? ' sel' : '') +
+        '" data-id="' +
+        c.id +
+        '"><b>' +
+        c.title.replace(/[<>&"]/g, '') +
+        '</b><span>' +
+        meta +
+        '</span></div>'
+      );
+    })
+    .join('');
+  const rows = box.querySelectorAll<HTMLElement>('.myRow');
+  for (let i = 0; i < rows.length; i++)
+    rows[i].addEventListener('click', () => {
+      selectedChartId = Number(rows[i].getAttribute('data-id')) || 0;
+      renderMyCharts();
+    });
+}
+
+async function loadMyCharts(selectId = 0) {
+  if (!cloud.user) {
+    myCharts = [];
+    selectedChartId = 0;
+    renderMyCharts();
+    return;
+  }
+  try {
+    const r = await apiJson<{ charts: MyChart[] }>('/api/charts?mine=1');
+    myCharts = Array.isArray(r.charts) ? r.charts : [];
+    if (selectId) selectedChartId = selectId;
+    /* 不自动选中：覆盖 / 删除都必须由用户明确点选，避免误覆盖 */
+    else if (!myCharts.some((c) => c.id === selectedChartId)) selectedChartId = 0;
+  } catch (e) {
+    myCharts = [];
+    status('读取我的谱面失败：' + (e as Error).message);
+  }
+  renderMyCharts();
+}
 
 function syncAccUI() {
   const on = !!cloud.user;
   const line = $('accLine');
-  line.textContent = on ? '已登录 · ' + cloud.user!.username + ' · 可上传谱面' : '未登录 · 登录后可上传谱面';
+  line.textContent = on ? '已登录 · ' + cloud.user!.username + ' · 可推送谱面' : '未登录 · 登录后可推送谱面';
   line.className = 'accLine' + (on ? ' on' : '');
   $('accForm').classList.toggle('hidden', on);
   $('accSigned').classList.toggle('hidden', !on);
+  const uid = cloud.user ? cloud.user.id : 0;
+  if (uid !== lastUserId) {
+    lastUserId = uid;
+    void loadMyCharts();
+  }
 }
 
 async function doAuth(mode: 'login' | 'register') {
@@ -480,7 +567,8 @@ async function exportBlChart() {
   status(audio ? '已导出 .blchart（含音频）' : '已导出 .blchart（无音频）');
 }
 
-async function uploadChart() {
+/** mode=new 推送成新谱面；mode=update 覆盖「我的云端谱面」里选中的那张。 */
+async function pushChart(mode: 'new' | 'update') {
   if (!cloud.user) {
     status('请先在左侧登录账号');
     return;
@@ -488,6 +576,10 @@ async function uploadChart() {
   const data = chartData();
   if (!state.turns.length) {
     status('还没有拐角，先排一下谱面');
+    return;
+  }
+  if (mode === 'update' && !selectedChartId) {
+    status('先在「我的云端谱面」里点选一张要覆盖的谱面');
     return;
   }
   try {
@@ -502,14 +594,44 @@ async function uploadChart() {
       musicSha = up.sha256;
       status(up.dedup ? '云端已有相同音频，直接复用' : '音乐上传完成');
     }
-    status('上传谱面中…');
-    const res = await apiJson<{ id: number; title: string }>('/api/charts', {
-      method: 'POST',
-      body: { title: data.name, musicSha, chart: data }
-    });
-    status('已上传到云端 · #' + res.id + ' · ' + res.title + '（游戏里「云端谱面」可见）');
+    status(mode === 'update' ? '覆盖谱面中…' : '推送谱面中…');
+    const body = { title: data.name, musicSha, chart: data };
+    const res =
+      mode === 'update'
+        ? await apiJson<{ id: number; title: string }>('/api/charts/' + selectedChartId, { method: 'PUT', body })
+        : await apiJson<{ id: number; title: string }>('/api/charts', { method: 'POST', body });
+    status(
+      (mode === 'update' ? '已覆盖云端谱面 #' : '已推送新谱面 #') +
+        res.id +
+        ' · ' +
+        res.title +
+        '（游戏里「云端谱面」可见）'
+    );
+    await loadMyCharts(res.id);
   } catch (e) {
-    status('上传失败：' + (e as Error).message);
+    status('推送失败：' + (e as Error).message);
+  }
+}
+
+async function deleteSelectedChart() {
+  if (!cloud.user) {
+    status('请先登录账号');
+    return;
+  }
+  if (!selectedChartId) {
+    status('先在「我的云端谱面」里点选一张要删除的谱面');
+    return;
+  }
+  const target = myCharts.find((c) => c.id === selectedChartId);
+  const name = target ? target.title : '#' + selectedChartId;
+  if (!window.confirm('删除云端谱面「' + name + '」？删除后无法恢复。')) return;
+  try {
+    const r = await apiJson<{ musicRemoved?: boolean }>('/api/charts/' + selectedChartId, { method: 'DELETE' });
+    status('已删除「' + name + '」' + (r && r.musicRemoved ? ' · 音频已无引用，一并清理' : ''));
+    selectedChartId = 0;
+    await loadMyCharts();
+  } catch (e) {
+    status('删除失败：' + (e as Error).message);
   }
 }
 
@@ -521,6 +643,9 @@ function bindAccountUI() {
   $('accPass').addEventListener('keydown', (e) => {
     if ((e as KeyboardEvent).key === 'Enter') void doAuth('login');
   });
+  $('btnMyRefresh').addEventListener('click', () => void loadMyCharts());
+  $('btnPushSelected').addEventListener('click', () => void pushChart('update'));
+  $('btnDeleteSelected').addEventListener('click', () => void deleteSelectedChart());
   syncAccUI();
   void restoreSession();
 }
@@ -565,7 +690,7 @@ function bindUI() {
     status('已导出 TS');
   });
   $('btnExportBl').addEventListener('click', () => void exportBlChart());
-  $('btnUpload').addEventListener('click', () => void uploadChart());
+  $('btnUpload').addEventListener('click', () => void pushChart('new'));
 
   const nameInput = $<HTMLInputElement>('inName');
   nameInput.addEventListener('change', () => {
