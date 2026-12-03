@@ -76,6 +76,10 @@ export interface LevelDef {
   builtin?: boolean;
   buf?: AudioBuffer | null;
   cellScale?: number;
+  /** 云端谱面：来源 id / 音频 sha / 作者，仅用于按需下载与展示。 */
+  cloudId?: number;
+  cloudMusicSha?: string;
+  cloudAuthor?: string;
 }
 
 export interface Gem {

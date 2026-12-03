@@ -16,6 +16,16 @@ import {
 } from '../core/audio';
 import { armAudio, beginCountdown, pauseGame, resumeGame, retry, setLevel } from '../core/game';
 import { chartToLevel, type ChartFile } from '../core/chartFormat';
+import { parseBlChart } from '../core/blchart';
+import { cloud, login, logout, onCloudChange, onToast, pullNow, pushNow, setAfterPull } from '../core/sync';
+import {
+  cloudCharts,
+  ensureCloudAudio,
+  isPulled,
+  onCloudChartsChange,
+  pullCloudChart,
+  refreshCloudCharts
+} from '../core/cloudCharts';
 import type { LevelDef } from '../types';
 
 export function backToMenu() {
@@ -211,6 +221,18 @@ function startLevel(i: number) {
   Audio_.init();
   Audio_.setEnabled(save.sound);
   Audio_.resume();
+  const L = LEVELS[i];
+  /* 云端谱面：只有 JSON 缓存时，音频在开局前按需下载。 */
+  if (L && L.cloudId && !L.buf && L.cloudMusicSha) {
+    showToast('正在下载谱面音频…', 'busy');
+    void ensureCloudAudio(L)
+      .then(() => {
+        setLevel(i);
+        beginCountdown(0, false);
+      })
+      .catch((err) => showToast('音频下载失败：' + (err as Error).message, 'err'));
+    return;
+  }
   setLevel(i);
   beginCountdown(0, false);
 }
@@ -354,8 +376,7 @@ export function renderLevelList() {
         return;
       }
       clearRunFlags();
-      setLevel(pi);
-      beginCountdown(0, false);
+      startLevel(pi);
     });
 
   $('swipeHint').textContent =
@@ -483,28 +504,31 @@ function importAudioFile(f: File) {
   fr.readAsArrayBuffer(f);
 }
 
-/** 载入制谱器导出的谱面：可一次多选「音频 + .json」；只有 JSON 时按静音谱面载入。 */
+/** 载入制谱器导出的谱面：支持 .blchart（谱面 + 音频打包）或「音频 + .json」多选。 */
 function importChartBundle(files: FileList) {
   const st = $('upStatus');
   let audioFile: File | null = null;
-  let jsonFile: File | null = null;
+  let chartFile: File | null = null;
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
-    if (/\.json$/i.test(f.name)) jsonFile = f;
+    if (/\.(json|blchart)$/i.test(f.name)) chartFile = f;
     else if (f.type.indexOf('audio') === 0 || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name)) audioFile = f;
   }
-  if (!jsonFile) {
-    st.textContent = '请同时选中音频与制谱器导出的 .json（可一次多选）';
+  if (!chartFile) {
+    st.textContent = '请选择制谱器导出的 .blchart 或 .json';
     return;
   }
   st.textContent = '正在读取谱面…';
   const reader = new FileReader();
   reader.onload = () => {
     let chart: ChartFile;
+    let bundleMusic: { name: string; mime: string; bytes: ArrayBuffer } | null = null;
     try {
-      chart = JSON.parse(String(reader.result)) as ChartFile;
+      const parsed = parseBlChart(String(reader.result));
+      chart = parsed.chart;
+      bundleMusic = parsed.music;
     } catch {
-      st.textContent = '谱面 JSON 解析失败';
+      st.textContent = '谱面解析失败';
       return;
     }
     const apply = (buf: AudioBuffer | null) => {
@@ -526,22 +550,17 @@ function importChartBundle(files: FileList) {
         ' 拐，点上方新卡片开始。';
       renderLevelList();
     };
-    if (!audioFile) {
-      apply(null);
-      return;
-    }
-    Audio_.init();
-    Audio_.setEnabled(save.sound);
-    Audio_.resume();
-    if (!Audio_.ctx) {
-      st.textContent = '当前浏览器不支持 Web Audio，谱面已按静音载入';
-      apply(null);
-      return;
-    }
-    const fr = new FileReader();
-    fr.onload = () => {
-      Audio_.ctx!.decodeAudioData(
-        (fr.result as ArrayBuffer).slice(0),
+    const decodeBytes = (bytes: ArrayBuffer) => {
+      Audio_.init();
+      Audio_.setEnabled(save.sound);
+      Audio_.resume();
+      if (!Audio_.ctx) {
+        st.textContent = '当前浏览器不支持 Web Audio，谱面已按静音载入';
+        apply(null);
+        return;
+      }
+      Audio_.ctx.decodeAudioData(
+        bytes.slice(0),
         (buf) => apply(buf),
         () => {
           st.textContent = '音频解码失败，谱面已按静音载入';
@@ -549,10 +568,20 @@ function importChartBundle(files: FileList) {
         }
       );
     };
+    if (bundleMusic) {
+      decodeBytes(bundleMusic.bytes);
+      return;
+    }
+    if (!audioFile) {
+      apply(null);
+      return;
+    }
+    const fr = new FileReader();
+    fr.onload = () => decodeBytes(fr.result as ArrayBuffer);
     fr.onerror = () => apply(null);
     fr.readAsArrayBuffer(audioFile);
   };
-  reader.readAsText(jsonFile);
+  reader.readAsText(chartFile);
 }
 
 export function bindUI() {
@@ -602,27 +631,15 @@ export function bindUI() {
 
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', resumeGame);
-  $('btnRestart2').addEventListener('click', () => {
-    clearRunFlags();
-    setLevel(G.li);
-    beginCountdown(0, false);
-  });
+  $('btnRestart2').addEventListener('click', () => startLevel(G.li));
   $('btnMenu2').addEventListener('click', backToMenu);
   $('btnCheckpoint').addEventListener('click', retry);
-  $('btnRestart').addEventListener('click', () => {
-    clearRunFlags();
-    setLevel(G.li);
-    beginCountdown(0, false);
-  });
+  $('btnRestart').addEventListener('click', () => startLevel(G.li));
   $('btnMenu').addEventListener('click', backToMenu);
   $('btnMenu3').addEventListener('click', backToMenu);
   $('btnReplay').addEventListener('click', () => {
     if (G.AUTOPLAY) startDemo();
-    else {
-      clearRunFlags();
-      setLevel(G.li);
-      beginCountdown(0, false);
-    }
+    else startLevel(G.li);
   });
   $('btnNext').addEventListener('click', () => {
     let k = G.li;
@@ -630,7 +647,225 @@ export function bindUI() {
       k = (k + 1) % LEVELS.length;
       if (!LEVELS[k].placeholder) break;
     }
-    setLevel(k);
-    beginCountdown(0, false);
+    startLevel(k);
   });
+  bindAccount();
+  bindCloud();
+}
+
+/* ---------------- 账号 / 云端进度同步 ---------------- */
+
+let accBound = false;
+
+function renderAccount() {
+  const chip = $('btnAccount');
+  if (chip) {
+    chip.textContent = cloud.user ? '☁ ' + cloud.user.username : '登录 · 云同步';
+    chip.className = 'btn ghost sm accountChip' + (cloud.user ? ' on' : '');
+  }
+  const has = !!cloud.user;
+  $('accForm').classList.toggle('hidden', has);
+  $('accSigned').classList.toggle('hidden', !has);
+  $('accTitle').textContent = has ? '云端存档已连接' : '登录云端存档';
+  if (cloud.user) {
+    $('accName').textContent = cloud.user.username;
+    const at = cloud.lastSync ? new Date(cloud.lastSync) : null;
+    $('accStat').textContent = cloud.busy
+      ? '同步中…'
+      : (at ? '上次同步 ' + at.toLocaleTimeString('zh-CN', { hour12: false }) + ' · ' : '') +
+        '共登录 ' + cloud.user.loginCount + ' 次';
+  }
+  $('accErr').textContent = cloud.error || cloud.note || '';
+
+  const logEl = $('accLog');
+  if (logEl) {
+    logEl.innerHTML = cloud.log.length
+      ? cloud.log
+          .map((r) => {
+            const t = new Date(r.t);
+            const hh = String(t.getHours()).padStart(2, '0');
+            const mm = String(t.getMinutes()).padStart(2, '0');
+            const ss = String(t.getSeconds()).padStart(2, '0');
+            return '<div class="accLogRow ' + r.kind + '"><span>' + hh + ':' + mm + ':' + ss + '</span>' + esc(r.text) + '</div>';
+          })
+          .join('')
+      : '还没有同步记录';
+  }
+  renderWinSync();
+}
+
+/** 结算页上的同步状态：通关后先显示「正在同步中…」。 */
+function renderWinSync() {
+  const el = $('winSync');
+  if (!el) return;
+  if (!cloud.user) {
+    el.textContent = '未登录 · 本次成绩只保存在本机';
+    el.dataset.tone = 'dim';
+    return;
+  }
+  if (cloud.busy) {
+    el.textContent = '正在同步中…';
+    el.dataset.tone = 'busy';
+    return;
+  }
+  if (cloud.error) {
+    el.textContent = '同步失败：' + cloud.error + '（可到账号面板手动上传）';
+    el.dataset.tone = 'err';
+    return;
+  }
+  if (cloud.lastSync) {
+    el.textContent = '成绩已同步 · ' + new Date(cloud.lastSync).toLocaleTimeString('zh-CN', { hour12: false });
+    el.dataset.tone = 'ok';
+    return;
+  }
+  el.textContent = '等待同步';
+  el.dataset.tone = 'dim';
+}
+
+let toastTimer = 0;
+
+function showToast(text: string, tone: string) {
+  const el = $('syncToast');
+  if (!el || !text) return;
+  el.textContent = text;
+  el.dataset.tone = tone;
+  el.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.add('hidden'), tone === 'busy' ? 2600 : 2200);
+}
+
+function openAccount(on: boolean) {
+  $('account').classList.toggle('hidden', !on);
+  if (on) renderAccount();
+}
+
+function submitAuth(mode: 'login' | 'register') {
+  const u = $<HTMLInputElement>('accUser').value.trim();
+  const p = $<HTMLInputElement>('accPass').value;
+  cloud.error = '';
+  cloud.note = '';
+  if (!u || !p) {
+    cloud.error = '请填写用户名和密码';
+    renderAccount();
+    return;
+  }
+  void login(u, p, mode).then((ok) => {
+    if (ok) $<HTMLInputElement>('accPass').value = '';
+    renderAccount();
+    renderLevelList();
+  });
+}
+
+function bindAccount() {
+  if (accBound) return;
+  accBound = true;
+  onCloudChange(renderAccount);
+  onToast(showToast);
+  /* 云端合并完成绩后刷新选歌卡片上的「最佳」 */
+  setAfterPull(() => renderLevelList());
+  $('btnAccount').addEventListener('click', () => openAccount(true));
+  $('btnAccClose').addEventListener('click', () => openAccount(false));
+  $('btnAccLogin').addEventListener('click', () => submitAuth('login'));
+  $('btnAccRegister').addEventListener('click', () => submitAuth('register'));
+  $('btnAccPush').addEventListener('click', () => void pushNow());
+  $('btnAccPull').addEventListener('click', () => void pullNow());
+  $('btnAccLogout').addEventListener('click', () => void logout());
+  $('accPass').addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Enter') submitAuth('login');
+  });
+  renderAccount();
+}
+
+/* ---------------- 云端谱面 ---------------- */
+
+let cloudBound = false;
+
+function fmtSize(bytes?: number | null) {
+  if (!bytes) return '';
+  const mb = bytes / 1024 / 1024;
+  return mb >= 1 ? mb.toFixed(1) + 'MB' : Math.round(bytes / 1024) + 'KB';
+}
+
+function renderCloudList() {
+  const box = $('cloudList');
+  if (!box) return;
+  const note = $('cloudNote');
+  if (cloudCharts.loading && !cloudCharts.items.length) {
+    box.textContent = '正在加载云端谱面…';
+  } else if (cloudCharts.error) {
+    box.innerHTML = '<div class="cloudMeta">加载失败：' + esc(cloudCharts.error) + '</div>';
+  } else if (!cloudCharts.items.length) {
+    box.innerHTML = '<div class="cloudMeta">云端还没有谱面，去制谱器上传一份吧。</div>';
+  } else {
+    box.innerHTML = cloudCharts.items
+      .map((it) => {
+        const done = isPulled(it.id);
+        const pulling = cloudCharts.pulling === it.id;
+        const meta = [
+          '@' + (it.author || '匿名'),
+          Math.round(Number(it.bpm) || 0) + ' BPM',
+          it.turns + ' 拐',
+          Math.round(Number(it.duration) || 0) + ' 秒',
+          it.musicName ? '音频 ' + fmtSize(it.musicSize) : '无音频'
+        ].join(' · ');
+        return (
+          '<div class="cloudItem' +
+          (done ? ' done' : '') +
+          '" data-id="' +
+          it.id +
+          '"><div class="cloudMain"><div class="cloudTitle">' +
+          esc(it.title) +
+          '</div><div class="cloudMeta">' +
+          esc(meta) +
+          '</div></div><button class="btn sm ' +
+          (done ? 'ghost' : 'primary') +
+          '" data-act="pull">' +
+          (pulling ? '拉取中…' : done ? '重新拉取' : '拉取') +
+          '</button></div>'
+        );
+      })
+      .join('');
+  }
+  if (note) note.textContent = cloudCharts.error || cloudCharts.note || '';
+}
+
+function openCloud(on: boolean) {
+  $('cloudPanel').classList.toggle('hidden', !on);
+  if (on) {
+    renderCloudList();
+    void refreshCloudCharts();
+  }
+}
+
+async function pullAndSelect(id: number) {
+  const item = cloudCharts.items.find((i) => i.id === id);
+  if (!item) return;
+  showToast('正在拉取《' + item.title + '》…', 'busy');
+  const idx = await pullCloudChart(item);
+  renderCloudList();
+  if (idx < 0) {
+    showToast('拉取失败：' + (cloudCharts.error || '未知错误'), 'err');
+    return;
+  }
+  renderLevelList();
+  openCloud(false);
+  showToast('已拉取 · 可在选歌列表里玩到', 'ok');
+  setTimeout(() => focusSongCard(idx, item.title), 120);
+}
+
+function bindCloud() {
+  if (cloudBound) return;
+  cloudBound = true;
+  onCloudChartsChange(renderCloudList);
+  $('btnCloud').addEventListener('click', () => openCloud(true));
+  $('btnCloudClose').addEventListener('click', () => openCloud(false));
+  $('btnCloudRefresh').addEventListener('click', () => void refreshCloudCharts());
+  $('cloudList').addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act="pull"]');
+    if (!btn) return;
+    const host = btn.closest<HTMLElement>('.cloudItem');
+    if (!host) return;
+    void pullAndSelect(Number(host.getAttribute('data-id')));
+  });
+  renderCloudList();
 }

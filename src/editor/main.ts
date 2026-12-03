@@ -1,4 +1,7 @@
 import { type ChartFile, chartSpeed, sanitizeKey, segsToTurns, turnsToSegs } from '../core/chartFormat';
+import { apiJson, apiUpload } from '../core/api';
+import { buildBlChart, parseBlChart } from '../core/blchart';
+import { cloud, login, logout, onCloudChange, restoreSession } from '../core/sync';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -25,6 +28,8 @@ const state = {
 };
 
 let buffer: AudioBuffer | null = null;
+/** 当前载入的音频文件本体；导出 .blchart 与上传云端都要用原始字节。 */
+let audioFile: File | null = null;
 let ac: AudioContext | null = null;
 let lastBeat = -1;
 let dragIdx = -1;
@@ -327,6 +332,7 @@ async function loadAudioFile(file: File) {
   status('解码中：' + file.name);
   player.pause();
   $('btnPlay').textContent = '▶ 播放';
+  audioFile = file;
   const url = URL.createObjectURL(file);
   player.src = url;
   try {
@@ -373,10 +379,16 @@ function applyChart(j: ChartFile) {
 
 async function loadChartFile(file: File) {
   try {
-    const j = JSON.parse(await file.text()) as ChartFile;
-    applyChart(j);
+    const text = await file.text();
+    const parsed = parseBlChart(text);
+    applyChart(parsed.chart);
+    if (parsed.music) {
+      const f = new File([parsed.music.bytes], parsed.music.name, { type: parsed.music.mime });
+      await loadAudioFile(f);
+      status('已载入 .blchart · ' + state.turns.length + ' 拐 · 含音频');
+    }
   } catch (e) {
-    status('谱面解析失败：' + (e as Error).message);
+    status('载入失败：' + (e as Error).message);
   }
 }
 
@@ -405,6 +417,112 @@ function download(filename: string, text: string, mime: string) {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function saveBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------------- 云端：账号 / 导出 / 上传 ---------------- */
+
+function syncAccUI() {
+  const on = !!cloud.user;
+  const line = $('accLine');
+  line.textContent = on ? '已登录 · ' + cloud.user!.username + ' · 可上传谱面' : '未登录 · 登录后可上传谱面';
+  line.className = 'accLine' + (on ? ' on' : '');
+  $('accForm').classList.toggle('hidden', on);
+  $('accSigned').classList.toggle('hidden', !on);
+}
+
+async function doAuth(mode: 'login' | 'register') {
+  const u = $<HTMLInputElement>('accUser').value.trim();
+  const p = $<HTMLInputElement>('accPass').value;
+  if (!u || !p) {
+    status('请填写用户名和密码');
+    return;
+  }
+  status(mode === 'register' ? '正在注册…' : '正在登录…');
+  const ok = await login(u, p, mode);
+  if (ok) {
+    $<HTMLInputElement>('accPass').value = '';
+    status('已登录 · ' + (cloud.user ? cloud.user.username : ''));
+  } else {
+    status('登录失败：' + (cloud.error || '未知错误'));
+  }
+  syncAccUI();
+}
+
+async function exportBlChart() {
+  const data = chartData();
+  if (!state.turns.length) {
+    status('还没有拐角，先排一下谱面');
+    return;
+  }
+  let audio: { name: string; mime: string; bytes: ArrayBuffer } | null = null;
+  if (audioFile) {
+    status('正在打包音频…');
+    try {
+      audio = {
+        name: audioFile.name,
+        mime: audioFile.type || 'audio/mpeg',
+        bytes: await audioFile.arrayBuffer()
+      };
+    } catch {
+      audio = null;
+    }
+  }
+  saveBlob((data.key || 'chart') + '.blchart', buildBlChart(data, audio));
+  status(audio ? '已导出 .blchart（含音频）' : '已导出 .blchart（无音频）');
+}
+
+async function uploadChart() {
+  if (!cloud.user) {
+    status('请先在左侧登录账号');
+    return;
+  }
+  const data = chartData();
+  if (!state.turns.length) {
+    status('还没有拐角，先排一下谱面');
+    return;
+  }
+  try {
+    let musicSha: string | null = null;
+    if (audioFile) {
+      status('上传音乐中…（相同音频会自动复用）');
+      const up = await apiUpload<{ sha256: string; dedup: boolean }>(
+        '/api/music?name=' + encodeURIComponent(audioFile.name),
+        audioFile,
+        audioFile.type || 'audio/mpeg'
+      );
+      musicSha = up.sha256;
+      status(up.dedup ? '云端已有相同音频，直接复用' : '音乐上传完成');
+    }
+    status('上传谱面中…');
+    const res = await apiJson<{ id: number; title: string }>('/api/charts', {
+      method: 'POST',
+      body: { title: data.name, musicSha, chart: data }
+    });
+    status('已上传到云端 · #' + res.id + ' · ' + res.title + '（游戏里「云端谱面」可见）');
+  } catch (e) {
+    status('上传失败：' + (e as Error).message);
+  }
+}
+
+function bindAccountUI() {
+  onCloudChange(syncAccUI);
+  $('btnAccLogin').addEventListener('click', () => void doAuth('login'));
+  $('btnAccRegister').addEventListener('click', () => void doAuth('register'));
+  $('btnAccLogout').addEventListener('click', () => void logout().then(syncAccUI));
+  $('accPass').addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Enter') void doAuth('login');
+  });
+  syncAccUI();
+  void restoreSession();
 }
 
 /* ---------------- 交互 ---------------- */
@@ -446,6 +564,8 @@ function bindUI() {
     download((data.key || 'chart') + '.ts', ts, 'text/typescript');
     status('已导出 TS');
   });
+  $('btnExportBl').addEventListener('click', () => void exportBlChart());
+  $('btnUpload').addEventListener('click', () => void uploadChart());
 
   const nameInput = $<HTMLInputElement>('inName');
   nameInput.addEventListener('change', () => {
@@ -593,7 +713,7 @@ function bindUI() {
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (f.type.startsWith('audio/')) void loadAudioFile(f);
-      else if (/\.json$/i.test(f.name)) void loadChartFile(f);
+      else if (/\.(json|blchart)$/i.test(f.name)) void loadChartFile(f);
     }
   });
 
@@ -625,6 +745,7 @@ function frame() {
 
 function boot() {
   bindUI();
+  bindAccountUI();
   syncFields();
   layout();
   new ResizeObserver(() => drawPath()).observe(pathCanvas.parentElement as HTMLElement);

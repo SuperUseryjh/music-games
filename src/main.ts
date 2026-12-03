@@ -15,6 +15,8 @@ import {
   syncToggles
 } from './ui/screens';
 import { installDebug } from './dev/debug';
+import { restoreSession } from './core/sync';
+import { restoreCloudCharts } from './core/cloudCharts';
 
 function loop(ts: number) {
   const dt = Math.min(0.05, (ts - G.lastT) / 1000 || 0.016);
@@ -36,6 +38,8 @@ function boot() {
   loadAssets();
 
   setLevel(0);
+  /* 上次拉取过的云端谱面先放回列表（音频等开玩时再下载）。 */
+  restoreCloudCharts();
   /* 开局先回到选歌界面：清掉静态标记里可能残留的弹层（结算 / 死亡 / HUD）。 */
   backToMenu();
   syncToggles();
@@ -54,6 +58,9 @@ function boot() {
   }
 
   installDebug();
+
+  /* 有登录态就静默恢复会话并拉一次云端成绩，失败也不打扰玩家。 */
+  void restoreSession();
 
   requestAnimationFrame((t) => {
     G.lastT = t;

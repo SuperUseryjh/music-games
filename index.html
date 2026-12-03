@@ -12,6 +12,7 @@
 <body>
   <canvas id="cv" width="1140" height="973"></canvas>
   <div id="ui">
+        <div id="syncToast" class="syncToast hidden"></div>
         <div id="hud" class="hidden">
             <div class="barWrap"><div id="barFill"></div></div>
             <div class="hudTop">
@@ -33,6 +34,7 @@
             <div id="menuBg" class="menuBg" aria-hidden="true"></div>
             <div class="startTop">
                 <div class="kicker">BEATLINE<span>/ 折线节拍</span></div>
+                <button class="btn ghost sm accountChip" id="btnAccount">登录 · 云同步</button>
             </div>
             <div class="menuBody">
             <div class="songScroller" id="songScroller">
@@ -124,6 +126,7 @@
                     <button class="tg on" id="tgSound"><span class="dot"></span>声音</button>
                     <button class="tg on" id="tgPitch"><span class="dot"></span>保持音高</button>
                     <button class="tg" id="btnImportChart"><span class="dot"></span>导入谱面</button>
+                    <button class="tg" id="btnCloud"><span class="dot"></span>云端谱面</button>
                     <a class="tg" href="./editor.html" target="_blank" rel="noreferrer"><span class="dot"></span>制谱器</a>
                 </div>
                 <div class="bgmAdjust"><span class="bgmLabel">音乐延迟</span><button class="btn ghost sm" id="bgmMinus"
@@ -134,7 +137,7 @@
             <div class="hidden">
                 <button id="btnPick">＋ 选择本地音频</button>
                 <input type="file" id="fileAudio" accept="audio/*">
-                <input type="file" id="fileChart" accept="audio/*,.json,application/json" multiple>
+                <input type="file" id="fileChart" accept="audio/*,.json,.blchart,application/json" multiple>
                 <div id="upStatus"></div>
             </div>
         </div>
@@ -203,6 +206,7 @@
                     <button class="btn" id="btnReplay">再玩一次</button>
                     <button class="btn ghost" id="btnMenu3">返回选关</button>
                 </div>
+                <div class="syncLine" id="winSync"></div>
             </div>
         </div>
 
@@ -214,6 +218,61 @@
                 <div id="speedOpts"></div>
                 <div class="actions" style="margin-top:10px">
                     <button class="btn ghost sm" id="btnSpeedCancel">返回选歌</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="account" class="screen hidden">
+            <div class="card accountCard">
+                <div class="kicker">ACCOUNT / CLOUD</div>
+                <h2 id="accTitle">登录云端存档</h2>
+                <div class="reason" id="accHint">登录后，最佳成绩会自动同步到云端，换设备也能接着玩。</div>
+                <div id="accForm">
+                    <label class="accField"><span>用户名</span>
+                        <input id="accUser" type="text" maxlength="24" autocomplete="username"
+                            placeholder="3-24 位，支持中文" />
+                    </label>
+                    <label class="accField"><span>密码</span>
+                        <input id="accPass" type="password" maxlength="128" autocomplete="current-password"
+                            placeholder="至少 6 位" />
+                    </label>
+                    <div class="actions">
+                        <button class="btn primary" id="btnAccLogin">登录</button>
+                        <button class="btn" id="btnAccRegister">注册新账号</button>
+                    </div>
+                </div>
+                <div id="accSigned" class="hidden">
+                    <div class="accWho">已登录 · <b id="accName">—</b></div>
+                    <div class="accStat" id="accStat">尚未同步</div>
+                    <div class="actions">
+                        <button class="btn primary" id="btnAccPush">上传进度</button>
+                        <button class="btn" id="btnAccPull">拉取云端</button>
+                    </div>
+                    <div class="actions">
+                        <button class="btn ghost" id="btnAccLogout">退出登录</button>
+                    </div>
+                </div>
+                <div class="accLogWrap">
+                    <div class="accLogHead">同步记录</div>
+                    <div class="accLog" id="accLog">还没有同步记录</div>
+                </div>
+                <div class="accErr" id="accErr"></div>
+                <div class="actions" style="margin-top:10px">
+                    <button class="btn ghost sm" id="btnAccClose">返回选歌</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cloudPanel" class="screen hidden">
+            <div class="card cloudCard">
+                <div class="kicker">CLOUD CHARTS</div>
+                <h2>云端谱面</h2>
+                <div class="reason">这里是其他玩家上传的谱面。点「拉取」会把谱面和音乐一起下载到本地，之后就能在选歌列表里玩到。</div>
+                <div class="cloudList" id="cloudList">正在加载…</div>
+                <div class="cloudNote" id="cloudNote"></div>
+                <div class="actions">
+                    <button class="btn primary" id="btnCloudRefresh">刷新列表</button>
+                    <button class="btn ghost" id="btnCloudClose">返回选歌</button>
                 </div>
             </div>
         </div>

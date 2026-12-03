@@ -18,15 +18,37 @@
             <div class="topActions">
                 <label class="btn ghost">载入音频<input id="fileAudio" type="file" accept="audio/*" hidden /></label>
                 <label class="btn ghost">载入谱面<input id="fileChart" type="file"
-                        accept=".json,application/json" hidden /></label>
+                        accept=".json,.blchart,application/json" hidden /></label>
                 <button class="btn" id="btnExportJson">导出 JSON</button>
-                <button class="btn primary" id="btnExportTs">导出 TS</button>
+                <button class="btn" id="btnExportTs">导出 TS</button>
+                <button class="btn" id="btnExportBl">导出 .blchart</button>
+                <button class="btn primary" id="btnUpload">上传到云端</button>
                 <a class="btn ghost" href="./index.html">返回游戏</a>
             </div>
         </header>
 
         <main>
             <aside class="panel">
+                <div class="groupTitle">账号 / 云端</div>
+                <div class="accountBox">
+                    <div class="accLine" id="accLine">未登录 · 登录后可上传谱面</div>
+                    <div id="accForm">
+                        <input class="accInput" id="accUser" type="text" placeholder="用户名" maxlength="24"
+                            autocomplete="username" />
+                        <input class="accInput" id="accPass" type="password" placeholder="密码（至少 6 位）" maxlength="128"
+                            autocomplete="current-password" />
+                        <div class="panelActions">
+                            <button class="btn sm" id="btnAccLogin">登录</button>
+                            <button class="btn ghost sm" id="btnAccRegister">注册</button>
+                        </div>
+                    </div>
+                    <div id="accSigned" class="hidden">
+                        <div class="panelActions">
+                            <button class="btn ghost sm" id="btnAccLogout">退出登录</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="groupTitle">谱面信息</div>
                 <label class="field"><span>曲名</span><input id="inName" type="text" placeholder="自制谱面" /></label>
                 <label class="field"><span>Key</span><input id="inKey" type="text" placeholder="custom" /></label>

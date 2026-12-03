@@ -5,6 +5,7 @@ import { V, checkSize } from './view';
 import { buildLevel } from './levelBuilder';
 import { headAt, liftAt, trackLift } from './geometry';
 import { save, persist, rate } from './storage';
+import { queuePush, syncAfterClear } from './sync';
 import { accuracyOf, gradeOf, levelRating, levelTier } from './rating';
 import {
   Audio_,
@@ -292,6 +293,7 @@ export function saveBest(pct: number) {
   if (G.score > b.score) b.score = G.score;
   save.best[k] = b;
   persist();
+  queuePush();
 }
 
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -420,6 +422,8 @@ export function showWin() {
 
   $('btnNext').textContent = G.li < LEVELS.length - 1 ? '下一乐章' : '回到第一乐章';
   $('win').classList.remove('hidden');
+  /* 通关即上传：结算页会先显示「正在同步中…」，成功/失败都写在按钮上方。 */
+  syncAfterClear();
 }
 
 const BAND = /[?&]band=1/.test(location.search);

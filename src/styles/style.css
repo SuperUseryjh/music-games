@@ -1241,3 +1241,269 @@ body {
     display: none;
   }
 }
+
+/* ---------- 账号 / 云端进度同步 ---------- */
+
+.accountChip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.accountChip.on {
+  color: var(--cyan);
+  border-color: rgba(125, 240, 220, .45);
+}
+
+.accountCard {
+  width: min(430px, 92vw);
+}
+
+.accField {
+  display: block;
+  margin-top: 12px;
+}
+
+.accField>span {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.accField input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .12);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .18s var(--ease), background .18s var(--ease);
+}
+
+.accField input:focus {
+  border-color: rgba(125, 240, 220, .55);
+  background: rgba(255, 255, 255, .08);
+}
+
+.accWho {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.accWho b {
+  color: var(--cyan);
+}
+
+.accStat {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.accErr {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #ff9090;
+}
+
+.accErr:empty {
+  display: none;
+}
+
+/* 顶部同步提示（正在同步中 / 已同步 / 失败） */
+.syncToast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 60;
+  transform: translateX(-50%);
+  max-width: min(560px, 92vw);
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: rgba(10, 12, 18, .92);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  animation: toastIn .18s var(--ease);
+}
+
+.syncToast[data-tone="busy"] {
+  color: var(--cyan);
+  border-color: rgba(125, 240, 220, .4);
+}
+
+.syncToast[data-tone="ok"] {
+  color: #7ff0c4;
+  border-color: rgba(127, 240, 196, .4);
+}
+
+.syncToast[data-tone="err"] {
+  color: #ff9a9a;
+  border-color: rgba(255, 138, 138, .45);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 结算页：云同步状态行 */
+.syncLine {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: center;
+  color: var(--dim);
+}
+
+.syncLine[data-tone="busy"] {
+  color: var(--cyan);
+}
+
+.syncLine[data-tone="ok"] {
+  color: #7ff0c4;
+}
+
+.syncLine[data-tone="err"] {
+  color: #ff9a9a;
+}
+
+/* 账号面板：同步记录 */
+.accLogWrap {
+  margin-top: 14px;
+}
+
+.accLogHead {
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.accLog {
+  max-height: 132px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+
+.accLogRow {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, .06);
+}
+
+.accLogRow>span {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, .32);
+}
+
+.accLogRow.push,
+.accLogRow.pull {
+  color: rgba(255, 255, 255, .8);
+}
+
+.accLogRow.auth {
+  color: var(--cyan);
+}
+
+.accLogRow.error {
+  color: #ff9a9a;
+}
+
+/* ---------- 云端谱面 ---------- */
+
+.cloudCard {
+  width: min(580px, 94vw);
+}
+
+.cloudList {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.cloudItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .07);
+  transform: skewX(var(--skew));
+}
+
+.cloudItem>* {
+  transform: skewX(var(--unskew));
+}
+
+.cloudMain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cloudTitle {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloudMeta {
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloudItem .btn {
+  flex-shrink: 0;
+}
+
+.cloudItem.done {
+  border-color: rgba(127, 240, 196, .4);
+}
+
+.cloudNote {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+.cloudNote:empty {
+  display: none;
+}
