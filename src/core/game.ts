@@ -16,6 +16,7 @@ import {
   isBackingPlaying,
   midi,
   pauseBackingMedia,
+  prepareBacking,
   resumeBackingMedia,
   setPlayRate,
   startBacking,
@@ -27,6 +28,7 @@ import { burst } from '../render/effects';
 import { spawnLyric } from '../render/lyrics';
 import { spawnProof } from '../render/proof';
 import { showJudge } from '../ui/hud';
+import { ensureLevelAssets } from './assets';
 
 /* 手动游玩与自动演示共用这同一个系数（拐弯音由 update 按线头位置触发）。 */
 
@@ -107,6 +109,9 @@ export function setLevel(i: number) {
   G.TOL = Math.min(G.world.speed * 0.25, 2.4);
   custom.buffer = LEVELS[i].buf || null;
   custom.active = !!(LEVELS[i].custom || LEVELS[i].builtin);
+  /* 只给当前关卡准备伴奏：未选中的曲目不会发音频请求。 */
+  prepareBacking();
+  ensureLevelAssets(G.world.L);
   const p = G.world.L.p;
   const root = document.documentElement.style;
   root.setProperty('--ac', p.ac);
@@ -165,6 +170,10 @@ export function beginPlay() {
   if (L.rain || L.meta || L.nsa || L.dongnan || L.pipa || L.frog || L.montagem || L.lanqiji || L.piruwo)
     startBacking(G.pendingFrom / G.world.speed);
   G.beatNext = Math.max(0, Math.ceil((gameTime() - G.world.phase) / G.world.spb));
+  /* 旋律调度游标：检查点续玩时直接跳到当前时间之后，避免补放前面的音。 */
+  const gtNow = Math.max(0, gameTime());
+  G.noteNext = 0;
+  while (G.noteNext < G.world.turns.length && G.world.turns[G.noteNext].d < gtNow) G.noteNext++;
 }
 
 export function pauseGame() {
@@ -206,7 +215,7 @@ export function armAudio() {
     const L = G.world && G.world.L;
     if (was && G.state === 'playing' && L && (L.rain || L.meta || L.nsa || L.dongnan || L.pipa || L.frog || L.montagem || L.lanqiji)) {
       const ab = activeBacking();
-      if (ab && ab.buf) {
+      if (ab && ab.file) {
         stopBacking();
         startBacking(gameTime());
       }
@@ -255,7 +264,11 @@ export function attemptTurn() {
     return;
   }
   const T = G.world.turns[G.nextTurn].d;
-  const diff = T - G.s;
+  /* 用「按下这一刻」的歌曲时间判定，而不是上一帧缓存的位置：
+     掉帧时按键也能按真实时刻算早晚。 */
+  const sNow = clamp(currentS(), 0, G.world.total + 3);
+  G.s = sNow;
+  const diff = T - sNow;
   const ad = Math.abs(diff);
   if (ad > G.TOL) {
     die(diff > 0 ? '转早了' : '转晚了');
@@ -529,17 +542,18 @@ export function update(dt: number) {
       }
     }
     if (NL.oneNotePerTurn && NL.notes && NL.notes.length && Audio_.ctx && Audio_.enabled) {
-      for (let ni = 0; ni < G.world.turns.length; ni++) {
-        if (G.s >= G.world.turns[ni].d && !G.scheduled['n' + ni]) {
-          G.scheduled['n' + ni] = 1;
-          const nn = NL.notes[ni % NL.notes.length];
-          if (nn > 0)
-            Audio_.lead(
-              Audio_.ctx.currentTime + 0.004,
-              midi(nn),
-              NL.decs ? NL.decs[ni] : 0.34,
-              NL.gains ? NL.gains[ni] : 1
-            );
+      /* 提前一小段窗口按谱面时间调度，避免「过了拐点才排音」和掉帧时挤在同一时刻。 */
+      const ctx = Audio_.ctx;
+      const gt = gameTime();
+      const horizon = gt + 0.25;
+      while (G.noteNext < G.world.turns.length && G.world.turns[G.noteNext].d <= horizon) {
+        const ni = G.noteNext++;
+        if (G.scheduled['n' + ni]) continue;
+        G.scheduled['n' + ni] = 1;
+        const nn = NL.notes[ni % NL.notes.length];
+        if (nn > 0) {
+          const when = ctx.currentTime + Math.max(0.001, G.world.turns[ni].d - gt);
+          Audio_.lead(when, midi(nn), NL.decs ? NL.decs[ni] : 0.34, NL.gains ? NL.gains[ni] : 1);
         }
       }
     }
@@ -617,6 +631,8 @@ export function bindGameInput() {
     V.cv.addEventListener('touchstart', tapEvt, { passive: false });
   }
   document.addEventListener('keydown', (e) => {
+    /* 长按会重复触发 keydown，不能把一次按键算成多次转身。 */
+    if (e.repeat) return;
     const ae = document.activeElement as HTMLElement | null;
     if (ae && ae.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space') && G.state !== 'playing') return;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') {

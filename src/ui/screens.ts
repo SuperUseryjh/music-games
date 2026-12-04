@@ -45,18 +45,26 @@ export function backToMenu() {
   renderLevelList();
 }
 
-/* 竖屏划动选歌：一张卡一首，scroll-snap 切歌；只有一首时给弹性回弹反馈。
-   首尾留白：scroll-snap-align:center 要求卡中心对齐容器中心，若列表上下没有留白，
-   第 1 张需要负 scrollTop、最后一张需要超过最大 scrollTop，snap 点不可达。 */
+/* 选中线：列表高度的 34% 处。滚动时经过这条线的那一行被选中（Phigros 手感），
+   点击曲目则把它滚到这条线上，而不是「固定某一项」。 */
+const ANCHOR = 0.34;
+
+function anchorY(sc: HTMLElement) {
+  const r = sc.getBoundingClientRect();
+  return r.top + r.height * ANCHOR;
+}
+
+/** 首尾留白：让第一首和最后一首都能滚到选中线上，否则两端选不中。 */
 export function syncSongPad() {
   const sc = $('songScroller');
   const track = $('songTrack');
   if (!sc || !track) return;
-  const card = track.querySelector('.songCard');
+  const card = track.querySelector<HTMLElement>('.songCard');
   if (!card) return;
-  const pad = Math.max(0, Math.round((sc.clientHeight - card.getBoundingClientRect().height) / 2));
-  track.style.paddingTop = pad + 'px';
-  track.style.paddingBottom = pad + 'px';
+  const h = card.getBoundingClientRect().height;
+  const r = sc.getBoundingClientRect();
+  track.style.paddingTop = Math.max(0, Math.round(r.height * ANCHOR - h / 2)) + 'px';
+  track.style.paddingBottom = Math.max(0, Math.round(r.height * (1 - ANCHOR) - h / 2)) + 'px';
 }
 
 onResize(syncSongPad);
@@ -66,17 +74,17 @@ function songCards() {
   return t ? t.querySelectorAll<HTMLElement>('.songCard') : ([] as HTMLElement[]);
 }
 
+/** 当前选中的曲目 = 离选中线最近的那一行。 */
 export function selectedSong() {
   const sc = $('songScroller');
   const cards = songCards();
   if (!sc || !cards.length) return 0;
-  const r = sc.getBoundingClientRect();
-  const mid = r.top + r.height / 2;
+  const y = anchorY(sc);
   let best = 0;
   let bd = Infinity;
   for (let i = 0; i < cards.length; i++) {
     const cr = cards[i].getBoundingClientRect();
-    const d = Math.abs((cr.top + cr.bottom) / 2 - mid);
+    const d = Math.abs((cr.top + cr.bottom) / 2 - y);
     if (d < bd) {
       bd = d;
       best = i;
@@ -85,11 +93,47 @@ export function selectedSong() {
   return best;
 }
 
+let lastMarked = -1;
+
 function markSong() {
   const k = selectedSong();
-  const cards = songCards();
-  for (let i = 0; i < cards.length; i++) cards[i].classList.toggle('sel', i === k);
+  if (k !== lastMarked) {
+    lastMarked = k;
+    const cards = songCards();
+    for (let i = 0; i < cards.length; i++) cards[i].classList.toggle('sel', i === k);
+  }
   updatePreview();
+}
+/** 每首曲子一枚主题纹样：保留折线标识，但让封面不再千篇一律。 */
+function themeGlyph(L: LevelDef): string {
+  if (L.rain)
+    return '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 5 L5 13"/><path d="M14 7 L11 15"/><path d="M20 4 L17 12"/><path d="M26 8 L23 16"/><path d="M10 18 L7 26"/><path d="M18 20 L15 27"/><path d="M25 19 L22 27"/></g>';
+  if (L.pipa)
+    return '<g fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5 v22"/><path d="M14 5 v22"/><path d="M19 5 v22"/><path d="M24 5 v22"/><path d="M6 16 q10 -6 20 0" stroke-width="2.4"/></g>';
+  if (L.montagem)
+    return '<g fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6 h8 v8 h-8z"/><path d="M18 10 h8 v8 h-8z" opacity=".7"/><path d="M8 20 h7 v6 h-7z" opacity=".5"/><path d="M19 22 h7 v5 h-7z" opacity=".35"/></g>';
+  if (L.frog)
+    return '<g fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="20" r="5"/><circle cx="21" cy="12" r="4"/><circle cx="23" cy="23" r="3"/></g>';
+  if (L.rockHead)
+    return '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 24 L11 9 L18 24"/><path d="M15 24 L22 12 L29 24"/></g>';
+  if (L.mosquito)
+    return '<g fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22 q6 -14 12 0 q6 -14 12 0"/><circle cx="16" cy="8" r="2.4"/></g>';
+  if (L.piruwo)
+    return '<g fill="none" stroke="currentColor" stroke-width="2"><path d="M21 6 a9 9 0 1 0 0 15 a7 7 0 1 1 0 -15z"/><circle cx="8" cy="9" r="1.3"/><circle cx="11" cy="25" r="1.1"/></g>';
+  if (L.meta || L.nsa)
+    return '<g fill="none" stroke="currentColor" stroke-width="2"><path d="M16 5 L26 16 L16 27 L6 16z"/><path d="M16 11 L21 16 L16 21 L11 16z" opacity=".7"/></g>';
+  return '<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,22 11,9 18,22 27,9"/></g>';
+}
+
+/** 菜单里用最佳准确率折算评级（与结算的 φ/V/S/A/B 同一套观感）。 */
+function gradeFromPct(p: number) {
+  if (p >= 100) return 'φ';
+  if (p >= 96) return 'V';
+  if (p >= 92) return 'S';
+  if (p >= 85) return 'A';
+  if (p >= 70) return 'B';
+  if (p > 0) return 'C';
+  return '—';
 }
 
 /** 选中歌曲的封面 / 元信息同步到右侧预览与整屏模糊背景。 */
@@ -104,7 +148,6 @@ function updatePreview() {
     const bg = $('menuBg');
     const name = $('previewName');
     const meta = $('previewMeta');
-    const best = $('previewBest');
     const lv = $('previewLv');
     const tier = L.placeholder ? null : levelTier(L);
     const rating = L.placeholder ? 0 : levelRating(L);
@@ -115,10 +158,8 @@ function updatePreview() {
     name.textContent = L.placeholder ? '敬请期待' : L.name;
     meta.textContent = L.placeholder
       ? '第7关 · 筹备中'
-      : `${Number(L.bpm).toFixed(0)} BPM · 约 ${levelDur(L)} 秒 · ${L.segs.length - 1} 拐\n${
-          L.lyrics ? '逐字歌词' : '纯旋律 · 无伴奏'
-        }`;
-    lv.textContent = L.placeholder ? 'LOCK' : 'Lv.' + rating;
+      : `${Number(L.bpm).toFixed(0)} BPM · ${levelDur(L)} 秒 · ${L.segs.length - 1} 拐`;
+    lv.textContent = L.placeholder ? 'LOCK' : (tier || 'IN') + ' ' + rating;
     if (tier) {
       art.dataset.lv = `${tier} ${rating}`;
       art.className = 'previewArt tier-' + tier.toLowerCase();
@@ -126,8 +167,14 @@ function updatePreview() {
       art.dataset.lv = 'LOCK';
       art.className = 'previewArt';
     }
+    const svg = art.querySelector('svg');
+    if (svg) svg.innerHTML = L.placeholder ? '<g fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="14" width="14" height="11" rx="2"/><path d="M12 14v-3a4 4 0 0 1 8 0v3"/></g>' : themeGlyph(L);
+
+    /* 分数条：最佳分数 / 准确率 / 评级 */
     const b = save.best[L.key || String(selectedSong())];
-    best.textContent = b && b.pct > 0 ? `最佳 ${Math.floor(b.pct)}% · ${b.score}` : '最佳 —';
+    $('stripScore').textContent = String(b && b.score > 0 ? b.score : 0).padStart(7, '0');
+    $('stripAcc').textContent = b && b.pct > 0 ? Math.floor(b.pct) + '%' : '未挑战';
+    $('stripGrade').textContent = gradeFromPct(b ? b.pct : 0);
   });
 }
 
@@ -247,7 +294,25 @@ export function startSelected() {
     openSpeedPick(si);
     return;
   }
+  /* AUTOPLAY 是赛前开关：勾上后点开始才进入自动演示。 */
+  if (autoPlay) {
+    startDemo();
+    return;
+  }
   startLevel(si);
+}
+
+/** AUTOPLAY 开关状态（只在本次会话有效）。 */
+let autoPlay = false;
+
+function renderAutoPlay() {
+  const btn = $('btnDemo');
+  if (btn) btn.className = 'mirrorBtn' + (autoPlay ? ' on' : '');
+}
+
+function toggleAutoPlay() {
+  autoPlay = !autoPlay;
+  renderAutoPlay();
 }
 
 export function startDemo() {
@@ -263,6 +328,31 @@ export function startDemo() {
   }
 }
 
+/** 顶栏「随机」：随机挑一首并滚到中央。 */
+function shuffleSelect() {
+  const pool: number[] = [];
+  for (let i = 0; i < LEVELS.length; i++) if (!LEVELS[i].placeholder) pool.push(i);
+  if (!pool.length) return;
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1 && pick === selectedSong()) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+  const cards = songCards();
+  if (cards[pick]) scrollCardToBand(cards[pick]);
+  markSong();
+}
+
+/** 把某一首滚到选中线上（点卡片 / 随机 / 直达入口都走这里）。 */
+function scrollCardToBand(card: HTMLElement) {
+  const sc = $('songScroller');
+  if (!sc) return;
+  const cr = card.getBoundingClientRect();
+  const target = Math.max(0, sc.scrollTop + cr.top + cr.height / 2 - anchorY(sc));
+  try {
+    sc.scrollTo({ top: target, behavior: 'smooth' });
+  } catch {
+    sc.scrollTop = target;
+  }
+}
+
 export function renderLevelList() {
   const track = $('songTrack');
   if (!track) return;
@@ -273,48 +363,43 @@ export function renderLevelList() {
       html +=
         '<div class="songCard locked" data-i="' +
         i +
-        '">' +
-        '<span class="no">' +
-        String(i + 1).padStart(2, '0') +
-        ' / COMING SOON</span>' +
-        '<span class="nm">敬请期待</span>' +
-        '<span class="meta">第7关 · 筹备中 · 先玩第8关吧</span>' +
-        '<span class="cardTier">LOCK</span></div>';
+        '" tabindex="0" role="button" aria-label="敬请期待，暂未开放">' +
+        '<div class="songMain"><span class="nm">敬请期待</span>' +
+        '<span class="sub">第 7 关 · 筹备中</span></div>' +
+        '<div class="songPlate">LOCK</div></div>';
       continue;
     }
     const tier = levelTier(L);
     html +=
       '<div class="songCard" data-i="' +
       i +
-      '" style="--ca:' +
+      '" tabindex="0" role="button" aria-label="' +
+      esc(L.name) +
+      '，选中查看详情" style="--ca:' +
       esc(L.p.ac) +
       '">' +
-      '<span class="no">' +
-      String(i + 1).padStart(2, '0') +
-      ' / ' +
-      esc(L.tag || '') +
-      '</span>' +
-      '<span class="nm">' +
+      '<div class="songMain"><span class="nm">' +
       esc(L.name) +
-      '</span>' +
-      '<span class="meta">' +
+      '</span><span class="sub">' +
       Number(L.bpm).toFixed(0) +
-      ' BPM · 约 ' +
+      ' BPM · ' +
       levelDur(L) +
       ' 秒 · ' +
       (L.segs.length - 1) +
-      ' 拐 · ' +
-      (L.lyrics ? '逐字歌词' : '纯旋律') +
-      '</span>' +
-      '<span class="cardTier ' +
+      ' 拐' +
+      (L.cloudId ? ' · CLOUD' : '') +
+      '</span></div>' +
+      '<div class="songPlate ' +
       tier.toLowerCase() +
-      '">' +
-      tier +
-      '<b>' +
+      '"><b>' +
       levelRating(L) +
-      '</b></span></div>';
+      '</b><span>' +
+      tier +
+      '</span></div></div>';
   }
   track.innerHTML = html;
+  /* 卡片节点已重建，强制下一次 markSong 重新打选中标记。 */
+  lastMarked = -1;
 
   const sc = $('songScroller') as HTMLElement & {
     __songBound?: boolean;
@@ -357,7 +442,7 @@ export function renderLevelList() {
   }
 
   const cards = track.querySelectorAll<HTMLElement>('.songCard');
-  for (let j = 0; j < cards.length; j++)
+  for (let j = 0; j < cards.length; j++) {
     cards[j].addEventListener('click', function (this: HTMLElement) {
       if (sc && sc.__swipeState && sc.__swipeState.moved) {
         sc.__swipeState.moved = false;
@@ -371,16 +456,22 @@ export function renderLevelList() {
         toastComing();
         return;
       }
-      if (LEVELS[pi] && LEVELS[pi].montagem) {
-        openSpeedPick(pi);
-        return;
-      }
-      clearRunFlags();
-      startLevel(pi);
+      /* 点卡片 = 把它滚到选中线上；滚动本身也会改变选中项。 */
+      scrollCardToBand(this);
+      markSong();
     });
+    /* 键盘可操作：聚焦曲卡后回车 / 空格等同点击。 */
+    cards[j].addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).click();
+      }
+    });
+  }
 
-  $('swipeHint').textContent =
-    LEVELS.length > 1 ? '上下滑动选歌 · 共 ' + LEVELS.length + ' 首' : '仅此一首 · 上下滑动试试';
+  /* 底部工具栏已经移除，曲目数量改在设置/标题里体现，这里不再写提示。 */
+  const hintEl = $('swipeHint');
+  if (hintEl) hintEl.textContent = '上下滑动选曲 · 点击卡片选中 · 共 ' + LEVELS.length + ' 首';
 
   const card = cards[0];
   if (LEVELS.length < 2 && sc && card && !sc.__swipeBound) {
@@ -413,17 +504,15 @@ export function renderLevelList() {
   }
 }
 
-/** ?nsa=1 / ?dongnan=1 / ?pipa=1 / ?frog=1 直达入口：把选歌滚到对应卡片并提示。 */
+/** ?nsa=1 / ?dongnan=1 / ?pipa=1 / ?frog=1 直达入口：选中对应曲目并滚到可见。 */
 export function focusSongCard(idx: number, label: string) {
   const sc = $('songScroller');
   const cards = songCards();
   if (!sc || cards.length <= idx) return;
-  const cr = cards[idx].getBoundingClientRect();
-  const sr = sc.getBoundingClientRect();
-  sc.scrollTop += cr.top + cr.height / 2 - (sr.top + sr.height / 2);
+  scrollCardToBand(cards[idx]);
   markSong();
   const hint = $('swipeHint');
-  if (hint) hint.textContent = '已定位到 ' + label + ' · 点卡片开始';
+  if (hint) hint.textContent = '已定位到 ' + label + ' · 点播放开始';
 }
 
 export function syncToggles() {
@@ -433,12 +522,12 @@ export function syncToggles() {
   const bv = $('bgmVal');
   if (bv) {
     const o = save.bgmOffset || 0;
-    bv.textContent = (o > 0 ? '+' : '') + o.toFixed(1) + 's';
+    bv.textContent = (o > 0 ? '+' : '') + o.toFixed(2) + 's';
   }
 }
 
 function setBgmOffset(v: number) {
-  save.bgmOffset = clamp(Math.round(v * 10) / 10, -3, 3);
+  save.bgmOffset = clamp(Math.round(v * 100) / 100, -3, 3);
   persist();
   syncToggles();
 }
@@ -616,14 +705,19 @@ export function bindUI() {
     persist();
     syncToggles();
   });
-  $('bgmMinus').addEventListener('click', () => setBgmOffset((save.bgmOffset || 0) - 0.1));
-  $('bgmPlus').addEventListener('click', () => setBgmOffset((save.bgmOffset || 0) + 0.1));
+  /* 粗调 ±0.1s，Shift + 点击 ±0.01s，方便把音画压到几毫秒内。 */
+  const bgmStep = (e: MouseEvent) => (e.shiftKey ? 0.01 : 0.1);
+  $('bgmMinus').addEventListener('click', (e) => setBgmOffset((save.bgmOffset || 0) - bgmStep(e as MouseEvent)));
+  $('bgmPlus').addEventListener('click', (e) => setBgmOffset((save.bgmOffset || 0) + bgmStep(e as MouseEvent)));
   $('bgmReset').addEventListener('click', () => setBgmOffset(0));
   bindDiffPills();
   renderDiffPills();
 
   $('btnStart').addEventListener('click', startSelected);
-  $('btnDemo').addEventListener('click', startDemo);
+  $('btnDemo').addEventListener('click', toggleAutoPlay);
+  renderAutoPlay();
+  $('btnShuffle').addEventListener('click', shuffleSelect);
+  $('btnSettings').addEventListener('click', () => openAccount(true));
   $('btnSpeedCancel').addEventListener('click', () => {
     $('speedPanel').classList.add('hidden');
     speedPickIdx = -1;
@@ -658,15 +752,14 @@ export function bindUI() {
 let accBound = false;
 
 function renderAccount() {
-  const chip = $('btnAccount');
-  if (chip) {
-    chip.textContent = cloud.user ? '☁ ' + cloud.user.username : '登录 · 云同步';
-    chip.className = 'btn ghost sm accountChip' + (cloud.user ? ' on' : '');
-  }
+  const card = $('btnAccount');
+  if (card) card.classList.toggle('on', !!cloud.user);
+  $('pName').textContent = cloud.user ? cloud.user.username : '未登录';
+  $('pRank').textContent = cloud.user ? '云存档 · ' + cloud.user.loginCount + ' 次登录' : '点击登录';
   const has = !!cloud.user;
   $('accForm').classList.toggle('hidden', has);
   $('accSigned').classList.toggle('hidden', !has);
-  $('accTitle').textContent = has ? '云端存档已连接' : '登录云端存档';
+  $('accTitle').textContent = '账号与设置';
   if (cloud.user) {
     $('accName').textContent = cloud.user.username;
     const at = cloud.lastSync ? new Date(cloud.lastSync) : null;

@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#070d1e" />
   <link rel="icon" href="data:," />
   <title>折线节拍 · Beatline</title>
@@ -32,113 +32,66 @@
 
         <div id="menu" class="startScreen hidden">
             <div id="menuBg" class="menuBg" aria-hidden="true"></div>
-            <div class="startTop">
-                <div class="kicker">BEATLINE<span>/ 折线节拍</span></div>
-                <button class="btn ghost sm accountChip" id="btnAccount">登录 · 云同步</button>
-            </div>
-            <div class="menuBody">
-            <div class="songScroller" id="songScroller">
-                <div class="songTrack" id="songTrack" style="padding-top: 0px; padding-bottom: 0px;">
-                    <div class="songCard" data-i="0"><span class="no">01 / RAIN LOVE / 162 SHUFFLE</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">雨爱 · 司凤版</span><span class="meta">162 BPM · 约 74 秒 · 199
-                            拐<br>原速独奏 · 一音一转 · 逐字歌词</span><span class="best">最佳 100% · 121894 分</span></div>
-                    <div class="songCard" data-i="1"><span class="no">02 / FLP PROJECT / 175 BPM</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">METAMORPHOSIS</span><span class="meta">175 BPM · 约 143 秒 · 416
-                            拐<br>原速独奏 · 一音一转 · 纯旋律 · 无伴奏</span><span class="best">最佳 100% · 478631 分</span></div>
-                    <div class="songCard" data-i="2"><span class="no">03 / MIDI LOOP ×3 / 179 BPM</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">NEVER SEE ME AGAIN</span><span class="meta">179 BPM · 约 33 秒 ·
-                            99 拐<br>原速独奏 · 一音一转 · 纯旋律 · 无伴奏</span><span class="best">最佳 100% · 36842 分</span></div>
-                    <div class="songCard" data-i="3"><span class="no">04 / MIDI / 100.4001 BPM / 148 TURNS</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">东南苦行山</span><span class="meta">100 BPM · 约 76 秒 · 148
-                            拐<br>原速独奏 · 一音一转 · 逐字歌词</span><span class="best">最佳 100% · 72766 分</span></div>
-                    <div class="songCard sel" data-i="4"><span class="no">05 / NBS / 17.32 TPS / 309 TURNS</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">琵琶曲</span><span class="meta">130 BPM · 约 91 秒 · 309 拐<br>原速独奏
-                            · 一音一转 · 逐字歌词</span><span class="best">尚未挑战</span></div>
-                    <div class="songCard" data-i="5"><span class="no">06 / MIDI / 130.0001 BPM / 153 TURNS</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">小跳蛙</span><span class="meta">260 BPM · 约 49 秒 · 153 拐<br>原速独奏
-                            · 一音一转 · 纯旋律 · 无伴奏</span><span class="best">尚未挑战</span></div>
-                    <div class="songCard locked" data-i="6" style="opacity:.6"><span class="no">07 / COMING
-                            SOON</span><span class="art"><svg viewBox="0 0 32 32" width="52" height="52"
-                                aria-hidden="true">
-                                <rect x="8" y="14" width="16" height="12" rx="2" fill="none" stroke="#8892a0"
-                                    stroke-width="2.5"></rect>
-                                <path d="M12 14v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#8892a0" stroke-width="2.5">
-                                </path>
-                            </svg></span><span class="nm">敬请期待</span><span class="meta">第7关 · 筹备中<br>先玩第8关吧</span><span
-                            class="best">LOCKED</span></div>
-                    <div class="songCard" data-i="7"><span class="no">08 / MIDI / 240.0 BPM / 771 TURNS</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">反乌托邦</span><span class="meta">240 BPM · 约 149 秒 · 771
-                            拐<br>原速独奏 · 一音一转 · 纯旋律 · 无伴奏</span><span class="best">尚未挑战</span></div>
-                    <div class="songCard" data-i="8"><span class="no">09 / MIDI / 209.05 BPM / 96 TURNS</span><span
-                            class="art"><svg viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
-                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="#06212a" stroke-width="4"
-                                    stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg></span><span class="nm">烂奇迹</span><span class="meta">209 BPM · 约 30 秒 · 96 拐<br>原速独奏 ·
-                            一音一转 · 逐字歌词</span><span class="best">尚未挑战</span></div>
+            <header class="menuTop">
+                <div class="topGroup">
+                    <div class="sortBar">
+                        <div class="sortCell"><span>SORT BY</span><b>难度</b></div>
+                        <button class="sortCell act" id="btnShuffle" title="随机选一首">⤨</button>
+                        <button class="sortCell act" id="btnSettings" title="账号与设置">⚙</button>
+                    </div>
                 </div>
-            </div>
+                <button class="playerCard" id="btnAccount" aria-label="账号与云同步">
+                    <span class="pInfo"><b id="pName">未登录</b><i id="pRank">—</i></span>
+                    <span class="pAvatar" aria-hidden="true">◈</span>
+                </button>
+            </header>
+
+            <div class="menuBody">
+                <div class="songScroller" id="songScroller">
+                    <div class="songTrack" id="songTrack" style="padding-top: 0px; padding-bottom: 0px;"></div>
+                </div>
+
                 <aside class="songPreview">
-                    <div class="previewArt" id="previewArt" data-lv="Lv.1">
-                        <svg viewBox="0 0 32 32" aria-hidden="true">
-                            <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="currentColor"
-                                stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
-                        </svg>
-                        <b class="previewLv" id="previewLv">Lv.1</b>
+                    <div class="artWrap">
+                        <div class="previewArt" id="previewArt" data-lv="Lv.1">
+                            <svg viewBox="0 0 32 32" aria-hidden="true">
+                                <polyline points="4,22 11,9 18,22 27,9" fill="none" stroke="currentColor"
+                                    stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                            </svg>
+                        </div>
+                        <span class="artLv" id="previewLv">IN 14</span>
                     </div>
-                    <div class="previewName" id="previewName">—</div>
-                    <div class="previewMeta" id="previewMeta">BPM · 时长 · 拐数</div>
-                    <div class="diffPills" id="diffPills">
-                        <button class="diffPill ez" data-rate="0.75">EZ<span>0.75×</span></button>
-                        <button class="diffPill hd" data-rate="1">HD<span>1.0×</span></button>
-                        <button class="diffPill in" data-rate="1.25">IN<span>1.25×</span></button>
-                        <button class="diffPill at" data-rate="1.5">AT<span>1.5×</span></button>
+
+                    <div class="previewStrip">
+                        <div class="diffChips" id="diffPills">
+                            <button class="diffPill ez" data-rate="0.75" title="0.75 倍速">0.75×</button>
+                            <button class="diffPill hd" data-rate="1" title="原速">1.0×</button>
+                            <button class="diffPill in" data-rate="1.25" title="1.25 倍速">1.25×</button>
+                            <button class="diffPill at" data-rate="1.5" title="1.5 倍速">1.5×</button>
+                        </div>
+                        <div class="stripBest">
+                            <b id="stripScore">0000000</b>
+                            <span id="stripAcc">—</span>
+                            <em id="stripGrade">—</em>
+                        </div>
                     </div>
-                    <div class="previewBest" id="previewBest">最佳 —</div>
+
+                    <button class="mirrorBtn" id="btnDemo" title="自动演示一遍">AUTOPLAY</button>
+
+                    <div class="previewFoot">
+                        <div class="previewInfo">
+                            <div class="previewName" id="previewName">—</div>
+                            <div class="previewMeta" id="previewMeta">BPM · 时长 · 拐数</div>
+                        </div>
+                        <button class="playBtn" id="btnStart" aria-label="开始游戏"><i></i></button>
+                    </div>
                 </aside>
             </div>
-            <div class="startBottom">
-                <div class="swipeHint" id="swipeHint">上下滑动选歌 · 共 9 首</div>
-                <button class="btn primary big" id="btnStart"><span>开始游戏</span></button>
-                <div class="miniRow">
-                    <button class="btn ghost sm" id="btnDemo">自动跑一遍</button>
-                    <button class="tg on" id="tgGuide"><span class="dot"></span>引导线</button>
-                    <button class="tg on" id="tgSound"><span class="dot"></span>声音</button>
-                    <button class="tg on" id="tgPitch"><span class="dot"></span>保持音高</button>
-                    <button class="tg" id="btnImportChart"><span class="dot"></span>导入谱面</button>
-                    <button class="tg" id="btnCloud"><span class="dot"></span>云端谱面</button>
-                    <a class="tg" href="./editor.html" target="_blank" rel="noreferrer"><span class="dot"></span>制谱器</a>
-                </div>
-                <div class="bgmAdjust"><span class="bgmLabel">音乐延迟</span><button class="btn ghost sm" id="bgmMinus"
-                        title="音乐提前 0.1 秒">−</button><span class="bgmVal" id="bgmVal">0.0s</span><button
-                        class="btn ghost sm" id="bgmPlus" title="音乐延后 0.1 秒">＋</button><button class="btn ghost sm"
-                        id="bgmReset" title="恢复默认">重置</button></div>
-            </div>
+
             <div class="hidden">
                 <button id="btnPick">＋ 选择本地音频</button>
                 <input type="file" id="fileAudio" accept="audio/*">
                 <input type="file" id="fileChart" accept="audio/*,.json,.blchart,application/json" multiple>
-                <div id="upStatus"></div>
             </div>
         </div>
 
@@ -252,6 +205,26 @@
                         <button class="btn ghost" id="btnAccLogout">退出登录</button>
                     </div>
                 </div>
+
+                <div class="setDivider"></div>
+                <div class="setLabel">游戏设置</div>
+                <div class="setRow">
+                    <button class="tg on" id="tgGuide"><span class="dot"></span>引导线</button>
+                    <button class="tg on" id="tgSound"><span class="dot"></span>声音</button>
+                    <button class="tg on" id="tgPitch"><span class="dot"></span>保持音高</button>
+                </div>
+                <div class="setRow">
+                    <button class="tg" id="btnImportChart"><span class="dot"></span>导入谱面</button>
+                    <button class="tg" id="btnCloud"><span class="dot"></span>云端谱面</button>
+                    <a class="tg" href="./editor.html" target="_blank" rel="noreferrer"><span class="dot"></span>制谱器</a>
+                </div>
+                <div class="bgmAdjust"><span class="bgmLabel">音乐延迟</span><button class="btn ghost sm" id="bgmMinus"
+                        title="音乐提前 0.1 秒（Shift + 点击 0.01 秒）">−</button><span class="bgmVal"
+                        id="bgmVal">0.00s</span><button class="btn ghost sm" id="bgmPlus"
+                        title="音乐延后 0.1 秒（Shift + 点击 0.01 秒）">＋</button><button class="btn ghost sm"
+                        id="bgmReset" title="恢复默认">重置</button></div>
+                <div class="upStatus" id="upStatus"></div>
+
                 <div class="accLogWrap">
                     <div class="accLogHead">同步记录</div>
                     <div class="accLog" id="accLog">还没有同步记录</div>

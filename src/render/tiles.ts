@@ -2,7 +2,6 @@ import { TAU, clamp } from '../util';
 import type { Palette } from '../types';
 import { V, project } from '../core/view';
 import { G } from '../core/runtime';
-import { trackLift } from '../core/geometry';
 import { diamond } from './shapes';
 import { save } from '../core/storage';
 
@@ -10,14 +9,14 @@ import { save } from '../core/storage';
 export function drawTiles(p: Palette, t: number, pulse: number) {
   const ctx = V.ctx;
   const { W, H, S, TW, TH, DEP, CS } = V;
-  const L = G.world.L;
   const cullX = TW * CS * 3;
   const cullY = TH * CS * 6;
   const list = G.world.list;
+  const assist = save.assist;
 
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
-    const cl = L.frog && c.pd !== undefined ? trackLift(c.pd) : 0;
+    const cl = c.lift || 0;
     const pr = project(c.x, c.z, cl);
     if (pr.x < -cullX || pr.x > W + cullX || pr.y < -cullY || pr.y > H + cullY) continue;
 
@@ -97,7 +96,7 @@ export function drawTiles(p: Palette, t: number, pulse: number) {
       ctx.restore();
     }
 
-    if (c.corner && save.assist && c.arrow >= 0) {
+    if (c.corner && assist && c.arrow >= 0) {
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.globalAlpha = 0.5;

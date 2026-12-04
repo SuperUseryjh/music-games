@@ -83,6 +83,8 @@ export const G = {
   countShown: -1,
 
   beatNext: 0,
+  noteNext: 0,
+  jumpNext: 0,
   scheduled: {} as Record<string, number>,
   queued: null as { T: number } | null,
   NOFAIL: false,

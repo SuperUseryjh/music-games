@@ -4,7 +4,6 @@ import { G } from './core/runtime';
 import { checkSize, initView } from './core/view';
 import { bindGameInput, gameTime, setLevel, update } from './core/game';
 import { applyAudioParams, bindGameTime, loadBacking } from './core/audio';
-import { loadAssets } from './core/assets';
 import { render } from './render/renderer';
 import { updateHUD } from './ui/hud';
 import {
@@ -18,12 +17,18 @@ import { installDebug } from './dev/debug';
 import { restoreSession } from './core/sync';
 import { restoreCloudCharts } from './core/cloudCharts';
 
+let lastPaint = 0;
+
 function loop(ts: number) {
   const dt = Math.min(0.05, (ts - G.lastT) / 1000 || 0.016);
   G.lastT = ts;
   G.frameT = ts / 1000;
   update(dt);
-  render(ts / 1000);
+  /* 暂停时保留最后一帧；选歌界面降到 30FPS，把帧预算留给打歌。 */
+  if (G.state !== 'paused' && (G.state !== 'menu' || ts - lastPaint >= 33)) {
+    render(ts / 1000);
+    lastPaint = ts;
+  }
   G.frame++;
   if (G.frame % 2 === 0) updateHUD();
   requestAnimationFrame(loop);
@@ -35,7 +40,6 @@ function boot() {
   bindGameTime(gameTime);
   bindGameInput();
   bindUI();
-  loadAssets();
 
   setLevel(0);
   /* 上次拉取过的云端谱面先放回列表（音频等开玩时再下载）。 */

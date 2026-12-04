@@ -600,7 +600,8 @@ function connectMedia(b: BackingLayer) {
 export function startBacking(off: number) {
   stopBacking();
   const b = activeBacking();
-  if (!b || !b.on || !b.buf || !Audio_.ctx) return;
+  /* 只用媒体元素播放：不再要求提前解码出 AudioBuffer，选中曲目就开始缓冲。 */
+  if (!b || !b.on || !b.file || !Audio_.ctx) return;
   const c = Audio_.ctx;
   if (!b.gain) {
     b.gain = c.createGain();
@@ -618,7 +619,12 @@ export function startBacking(off: number) {
   el.playbackRate = rate;
   setPreservesPitch(el, pitchLock());
 
-  const dur = b.buf.duration;
+  const dur =
+    b.buf && b.buf.duration > 0
+      ? b.buf.duration
+      : isFinite(el.duration) && el.duration > 0
+        ? el.duration
+        : Number.MAX_VALUE;
   const begin = () => {
     if (token !== b.gen || !b.playing) return;
     /* 媒体元素按谱面倍率前进：位置 = 倍率 × 游戏秒 + 谱面偏移（偏移本身是谱面秒，不再乘倍率）。 */
@@ -669,52 +675,37 @@ export function resumeBackingMedia() {
   for (const b of ALL_BACKINGS) {
     if (!b.playing || !b.el) continue;
     b.pausedByGame = false;
-    const dur = b.el.duration;
-    const maxPos = isFinite(dur) && dur > 0 ? Math.max(0, dur - 0.05) : Number.MAX_VALUE;
     const rate = chartRate();
-    const p = clamp(rate * gameTimeRef() + b.offset + (save.bgmOffset || 0), 0, maxPos);
-    if (b.el.playbackRate !== rate) b.el.playbackRate = rate;
-    try {
-      b.el.currentTime = p;
-    } catch {
-      /* 忽略 */
+    const launch = () => {
+      b.timer = 0;
+      if (!b.playing || !b.el) return;
+      const dur = b.el.duration;
+      const maxPos = isFinite(dur) && dur > 0 ? Math.max(0, dur - 0.05) : Number.MAX_VALUE;
+      /* 与首次播放同一套换算：位置 = 倍率 × 游戏秒 + 谱面偏移。 */
+      const p = clamp(rate * gameTimeRef() + b.offset + (save.bgmOffset || 0), 0, maxPos);
+      if (b.el.playbackRate !== rate) b.el.playbackRate = rate;
+      try {
+        b.el.currentTime = p;
+      } catch {
+        /* 忽略 */
+      }
+      b.startPos = p;
+      const p2 = b.el.play();
+      if (p2 && p2.catch) p2.catch(() => {});
+    };
+    /* 恢复时音频本该还没开始（负偏移）：等真正到点再播，而不是从 0 抢跑。 */
+    const raw = rate * gameTimeRef() + b.offset + (save.bgmOffset || 0);
+    if (raw < 0) {
+      if (b.timer) clearTimeout(b.timer);
+      b.timer = setTimeout(launch, (-raw / rate) * 1000) as unknown as number;
+      continue;
     }
-    b.startPos = p;
-    const p2 = b.el.play();
-    if (p2 && p2.catch) p2.catch(() => {});
+    launch();
   }
 }
 
 export function isBackingPlaying() {
   return ALL_BACKINGS.some((b) => b.playing);
-}
-
-function audioArrayBuffer(file: string): Promise<ArrayBuffer> | null {
-  if (typeof fetch !== 'function') return null;
-  return fetch(assetUrl('audio/' + file)).then((r) => {
-    if (!r.ok) throw new Error('no audio');
-    /* 开发服务器对不存在的文件会回退成 index.html（200 / text-html），
-       这里按 content-type 过滤，避免把 HTML 当音频解码。 */
-    const ct = r.headers.get('content-type') || '';
-    if (ct.indexOf('audio') < 0 && ct.indexOf('octet-stream') < 0) throw new Error('not audio');
-    return r.arrayBuffer();
-  });
-}
-
-function decodeBacking(getAB: Promise<ArrayBuffer> | null): Promise<AudioBuffer> {
-  if (!getAB) return Promise.reject(new Error('no audio'));
-  Audio_.init();
-  if (!Audio_.ctx) return Promise.reject(new Error('no webaudio'));
-  return getAB.then(
-    (ab) =>
-      new Promise<AudioBuffer>((res, rej) => {
-        try {
-          Audio_.ctx!.decodeAudioData(ab, res, rej);
-        } catch (e) {
-          rej(e);
-        }
-      })
-  );
 }
 
 /** 游戏时钟由 game.ts 注入，避免 audio <-> game 循环依赖。 */
@@ -723,9 +714,9 @@ export function bindGameTime(fn: () => number) {
   gameTimeRef = fn;
 }
 
-/** 该起播时补播当前关的原曲（音频解码晚于开局的场景）。 */
+/** 该起播时补播当前关的原曲（例如切歌后媒体元素才创建）。 */
 export function maybeStartBacking(b: BackingLayer) {
-  if (G.state !== 'playing' || !G.world || b !== activeBacking() || !b.buf || b.playing) return;
+  if (G.state !== 'playing' || !G.world || b !== activeBacking() || !b.file || b.playing) return;
   startBacking(gameTimeRef());
 }
 
@@ -742,20 +733,21 @@ const BACKING_FILES: [BackingLayer, string][] = [
   [piruwoBacking, 'piruwo_bg.mp3']
 ];
 
-/** 背景音缺失时静默跳过：没有 public/audio 也能正常游玩（只是没有原曲）。 */
+/** 背景音缺失时静默跳过：没有 public/audio 也能正常游玩（只是没有原曲）。
+ *  这里只登记文件名，不发起任何请求——首屏不再下载 10 首伴奏。 */
 export function loadBacking() {
-  for (const [layer, file] of BACKING_FILES) {
-    layer.file = file;
-    decodeBacking(audioArrayBuffer(file))
-      .then((buf) => {
-        layer.buf = buf;
-        maybeStartBacking(layer);
-      })
-      .catch(() => {
-        /* 没有这份音轨 */
-      });
-  }
+  for (const [layer, file] of BACKING_FILES) layer.file = file;
 }
+
+/** 只预取「当前关卡」的伴奏：创建媒体元素让浏览器自己按需缓冲。
+ *  切歌时调用，未选中的曲目不会产生音频请求。 */
+export function prepareBacking() {
+  const b = activeBacking();
+  if (!b || !b.on || !b.file) return;
+  ensureMedia(b);
+}
+
+/** 当前伴奏是否已经可以起播（媒体元素就绪即可，不再依赖完整解码）。 */
 
 /** 对音频做包络 + 频谱通量分析，估 BPM / 相位并从 onset 生成谱面。 */
 export function analyseBuffer(buf: AudioBuffer, fname: string): import('../types').LevelDef | null {

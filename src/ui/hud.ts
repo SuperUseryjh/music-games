@@ -3,18 +3,35 @@ import { G } from '../core/runtime';
 import { gameTime } from '../core/game';
 
 let lastBeat = -1;
+let lastPct = -1;
+let lastScore = -1;
+let lastCombo = -1;
+let lastComboShown: boolean | null = null;
 
-/** 顶部进度 / 7 位分数 / 连击（<3 隐藏）/ 节拍脉冲。隔帧调用即可。 */
+/** 顶部进度 / 7 位分数 / 连击（<3 隐藏）/ 节拍脉冲。隔帧调用即可，数值没变就不碰 DOM。 */
 export function updateHUD() {
   if (G.state === 'menu') return;
-  const pct = clamp((G.s / G.world.total) * 100, 0, 100);
-  $('barFill').style.width = pct.toFixed(1) + '%';
-  $('hudScore').textContent = String(G.score).padStart(7, '0');
+  const pct = Math.round(clamp((G.s / G.world.total) * 100, 0, 100) * 10) / 10;
+  if (pct !== lastPct) {
+    lastPct = pct;
+    $('barFill').style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
+  }
+
+  if (G.score !== lastScore) {
+    lastScore = G.score;
+    $('hudScore').textContent = String(G.score).padStart(7, '0');
+  }
 
   const wrap = $('comboWrap');
   const show = G.combo >= 3;
-  wrap.classList.toggle('hidden', !show);
-  if (show) $('hudCombo').textContent = String(G.combo);
+  if (show !== lastComboShown) {
+    lastComboShown = show;
+    wrap.classList.toggle('hidden', !show);
+  }
+  if (show && G.combo !== lastCombo) {
+    lastCombo = G.combo;
+    $('hudCombo').textContent = String(G.combo);
+  }
 
   /* 节拍脉冲：rAF 里用与音频同一时间基推算拍号，只在换拍时触发一次动画。 */
   const beat = Math.floor(Math.max(0, gameTime() - G.world.phase) / G.world.spb);

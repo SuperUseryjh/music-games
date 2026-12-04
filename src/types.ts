@@ -110,6 +110,8 @@ export interface Cell {
   gap: boolean;
   gem: Gem | null;
   frogJump?: Jump | null;
+  /** 《小跳蛙》每格预计算的抬升量（避免每帧重复查跳点）。 */
+  lift?: number;
 }
 
 export interface Turn {

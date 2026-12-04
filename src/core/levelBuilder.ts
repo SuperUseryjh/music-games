@@ -1,5 +1,6 @@
 import { DIRS, clamp } from '../util';
 import { LEVELS } from '../data/levels';
+import { trackLift } from './geometry';
 import type { Cell, Jump, PathPoint, Turn, World } from '../types';
 
 /** 把一份谱面展开成格子赛道：路径、拐角、检查点、宝石、裂缝 / 跳板、节拍表。 */
@@ -99,6 +100,14 @@ export function buildLevel(li: number): World {
   }
 
   list.sort((a, b) => b.x + b.z - (a.x + a.z));
+
+  /* 小跳蛙的抬升只跟格子位置有关：一次性算好，渲染时直接取。 */
+  if (L.frog) {
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (c.pd !== undefined) c.lift = trackLift(c.pd);
+    }
+  }
 
   return {
     L,

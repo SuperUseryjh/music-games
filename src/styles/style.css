@@ -1,4 +1,4 @@
-/* ---------------------------------------------------------------
+﻿/* ---------------------------------------------------------------
    Beatline · Phigros 风格 UI（倾斜几何 / 高对比 / 等宽数字）
    约定：id / class 与 src/ui/*.ts 绑定，不要改名。
    --------------------------------------------------------------- */
@@ -116,19 +116,17 @@ body {
   font-size: 15px;
   font-weight: 900;
   letter-spacing: .3em;
-  transform: skewX(var(--skew));
   transition: transform .18s var(--ease), background .18s var(--ease), color .18s var(--ease);
 }
 
 .btn.big span {
   display: inline-block;
-  transform: skewX(var(--unskew));
   letter-spacing: .3em;
   text-indent: .3em;
 }
 
 .btn.big:active {
-  transform: skewX(var(--skew)) scale(.98);
+  transform: scale(.985);
 }
 
 /* ---------- 开始 / 选歌 ---------- */
@@ -236,10 +234,10 @@ body {
   padding-right: 18px;
 }
 
-/* 斜切卡片：外层 skew，内部文字反向 skew 保持直立 */
+/* 斜切卡片：常规卡片轻微斜切，选中的那一张才用完整斜切 + 位移 */
 .songCard {
   scroll-snap-align: center;
-  transform: skewX(var(--skew));
+  transform: skewX(calc(var(--skew) * .35));
   transition: transform .2s var(--ease), background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
   position: relative;
   display: grid;
@@ -260,7 +258,7 @@ body {
 }
 
 .songCard>* {
-  transform: skewX(var(--unskew));
+  transform: skewX(calc(var(--unskew) * .35));
 }
 
 .songCard::after {
@@ -285,6 +283,10 @@ body {
   border-left-color: var(--cyan);
   transform: skewX(var(--skew)) translateX(12px);
   box-shadow: 0 10px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .5) inset;
+}
+
+.songCard.sel>* {
+  transform: skewX(var(--unskew));
 }
 
 .songCard.sel::after {
@@ -348,12 +350,18 @@ body {
   display: none;
 }
 
+/* 键盘可达：曲卡是可聚焦控件，聚焦时给出清晰轮廓 */
+.songCard:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 /* 旧静态卡片里的封面（首屏渲染前兜底隐藏，运行时列表不带封面） */
 .songTrack .art {
   display: none;
 }
 
-/* 难易度标签 */
+/* 难易度标签：等级色同时用作左侧小色条，文字保持可读 */
 .cardTier {
   grid-area: tier;
   display: flex;
@@ -361,6 +369,8 @@ body {
   align-items: flex-end;
   gap: 1px;
   min-width: 42px;
+  padding-left: 7px;
+  border-left: 2px solid var(--tier, var(--hd));
   font-family: var(--mono);
   font-size: 8px;
   font-weight: 800;
@@ -391,7 +401,9 @@ body {
 }
 
 .songCard.sel .cardTier {
-  color: var(--tier, #000);
+  /* 白底上等级字必须变深，否则 AT 的浅灰几乎看不见；色条同步压深保证可见 */
+  color: #101018;
+  border-left-color: rgba(0, 0, 0, .38);
 }
 
 /* 右侧预览 */
@@ -475,6 +487,31 @@ body {
   color: rgba(255, 255, 255, .4);
 }
 
+/* 封面右侧/下方的信息组：曲名最大，元信息一行，最佳成绩最后 */
+.previewInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 曲速（不是难度）：单独一行，避免和白底曲卡上的谱面等级混淆 */
+.speedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.speedLabel {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .42);
+}
+
 /* 难度选择 pills（同时控制曲速） */
 .diffPills {
   display: flex;
@@ -496,7 +533,6 @@ body {
   font-weight: 800;
   letter-spacing: .1em;
   border-radius: 3px;
-  transform: skewX(var(--skew));
   transition: .18s var(--ease);
 }
 
@@ -557,15 +593,30 @@ body {
   color: #0a0a0f;
 }
 
-/* 底部操作区 */
+/* 底部操作区：左侧提示与开关，右侧开始按钮对齐到详情区下方 */
 .startBottom {
   position: relative;
   flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(190px, 27vw, 300px);
+  column-gap: clamp(12px, 2.4vw, 26px);
+  align-items: end;
+  padding-top: 2px;
+}
+
+.bottomLeft {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: 7px;
-  padding-top: 2px;
+  min-width: 0;
+}
+
+.bottomRight {
+  display: flex;
+}
+
+.bottomRight .btn {
+  width: 100%;
 }
 
 .swipeHint {
@@ -655,6 +706,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 导入谱面 / 音频的反馈：之前写在隐藏容器里，玩家看不到 */
+.upStatus {
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--dim);
+}
+
+.upStatus:empty {
+  display: none;
+}
+
+.upStatus b {
+  color: var(--cyan);
+}
+
 .bgmAdjust button {
   height: 25px;
   min-width: 28px;
@@ -684,10 +752,13 @@ body {
 
 #barFill {
   height: 100%;
-  width: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
   background: var(--ac, #fff);
   box-shadow: 0 0 12px var(--ac, #fff);
-  transition: width .1s linear;
+  transition: transform .1s linear;
+  will-change: transform;
 }
 
 .hudTop {
@@ -1002,11 +1073,9 @@ body {
   border-radius: 5px;
   background: rgba(255, 255, 255, .035);
   border: 1px solid rgba(255, 255, 255, .07);
-  transform: skewX(var(--skew));
 }
 
 .resultGrid>div>* {
-  transform: skewX(var(--unskew));
   display: block;
 }
 
@@ -1143,14 +1212,12 @@ body {
   background: rgba(255, 255, 255, .03);
   color: var(--ink);
   font-family: var(--font);
-  transform: skewX(var(--skew));
   transition: .18s var(--ease);
 }
 
 .speedOpt b,
 .speedOpt span {
   display: block;
-  transform: skewX(var(--unskew));
 }
 
 .speedOpt b {
@@ -1177,33 +1244,52 @@ body {
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  /* 顶部只留封面 + 曲名/等级/最佳，曲速单独一行，不再挤在同一行 */
   .songPreview {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "art info"
+      "speed speed";
+    gap: 8px 10px;
     align-items: center;
-    gap: 12px;
     order: -1;
   }
 
   .previewArt {
-    width: 72px;
-    height: 72px;
+    grid-area: art;
+    width: 64px;
+    height: 64px;
     max-height: none;
-    flex: 0 0 auto;
   }
 
   .previewArt svg {
-    width: 40%;
-    height: 40%;
+    width: 46%;
+    height: 46%;
+  }
+
+  .previewInfo {
+    grid-area: info;
+  }
+
+  .speedRow {
+    grid-area: speed;
   }
 
   .previewName {
     margin-top: 0;
-    font-size: 15px;
+    font-size: 16px;
+    white-space: normal;
   }
 
-  .previewMeta,
-  .previewBest {
+  .previewMeta {
     display: none;
+  }
+
+  /* 小屏也保留最佳成绩，别把唯一的成绩反馈藏掉 */
+  .previewBest {
+    font-size: 9px;
+    white-space: nowrap;
   }
 
   .diffPills {
@@ -1216,6 +1302,11 @@ body {
     min-width: 44px;
     padding: 6px 7px;
     font-size: 10px;
+  }
+
+  .startBottom {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 7px;
   }
 
   .songCard {
@@ -1459,11 +1550,10 @@ body {
   border-radius: 6px;
   background: rgba(255, 255, 255, .035);
   border: 1px solid rgba(255, 255, 255, .07);
-  transform: skewX(var(--skew));
 }
 
 .cloudItem>* {
-  transform: skewX(var(--unskew));
+  transform: none;
 }
 
 .cloudMain {
@@ -1506,4 +1596,765 @@ body {
 
 .cloudNote:empty {
   display: none;
+}
+
+/* =========================================================
+   选曲页 v2 —— 参考 Phigros：左侧纯文字曲目列表 + 黑白斜切块，
+   右侧大幅封面、难度条与分数条，右下角三角形开始键。
+   ========================================================= */
+
+#menu {
+  padding: clamp(10px, 1.8vw, 20px) clamp(10px, 2vw, 24px);
+  gap: clamp(8px, 1.4vh, 14px);
+}
+
+/* ---- 顶栏 ---- */
+.menuTop {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.topGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sortBar {
+  display: flex;
+  align-items: stretch;
+  background: rgba(0, 0, 0, .55);
+  border-radius: 2px;
+  transform: skewX(-9deg);
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sortBar>* {
+  transform: skewX(9deg);
+}
+
+.sortCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 14px;
+  border-right: 1px solid rgba(255, 255, 255, .12);
+}
+
+.sortCell:last-child {
+  border-right: 0;
+}
+
+.sortCell span {
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: .2em;
+  color: rgba(255, 255, 255, .38);
+}
+
+.sortCell b {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sortCell.act {
+  appearance: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, .12);
+  padding: 5px 12px;
+  color: rgba(255, 255, 255, .75);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.sortCell.act:hover {
+  background: rgba(255, 255, 255, .14);
+}
+
+.playerCard {
+  appearance: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 4px 14px;
+  background: #fff;
+  color: #0a0a12;
+  border: 0;
+  border-radius: 2px;
+  transform: skewX(-9deg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .4);
+}
+
+.playerCard>* {
+  transform: skewX(9deg);
+}
+
+.playerCard.on .pAvatar {
+  background: linear-gradient(135deg, var(--cyan), var(--pink));
+}
+
+.pInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.pInfo b {
+  max-width: 132px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pInfo i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  color: rgba(0, 0, 0, .55);
+}
+
+.pAvatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--ca, #5ec8ff), var(--cb, #f472b6));
+  color: #0a0a12;
+  font-size: 14px;
+}
+
+/* ---- 主体：左列表 右封面 ---- */
+.menuBody {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 44%);
+  gap: clamp(14px, 2.6vw, 34px);
+}
+
+.songScroller {
+  mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+}
+
+.songTrack {
+  position: relative;
+  gap: 0;
+  padding: 0 34px 0 14px;
+  will-change: transform;
+}
+
+/* 整条列表（连同滚动容器）是一次性斜切的：可见区域是平行四边形，
+   滚动时内容沿着这个斜方向走。内部 track 反向斜切，保证曲名是水平的。 */
+.songScroller {
+  transform: skewX(-9deg);
+  background: rgba(9, 11, 17, .3);
+  padding: 0 12px;
+}
+
+.songTrack {
+  position: relative;
+  gap: 0;
+  padding: 0 34px 0 12px;
+  transform: none;
+}
+
+/* 行随整块一起倾斜（和外边框同一个角度），只有文字反向斜切保持水平 */
+.songCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 18px;
+  border: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: rgba(9, 11, 17, .22);
+  transform: none;
+  color: rgba(255, 255, 255, .74);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  overflow: visible;
+}
+
+.songCard>* {
+  transform: skewX(9deg);
+}
+
+.songCard:hover {
+  background: rgba(255, 255, 255, .07);
+}
+
+.songCard::after {
+  display: none;
+}
+
+.songMain {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.songCard .nm {
+  grid-area: auto;
+  margin: 0;
+  font-size: clamp(15px, 2vw, 19px);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+
+.songCard .sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .02em;
+  color: rgba(255, 255, 255, .38);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.songPlate {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  padding: 2px 0;
+  transform: none;
+  color: var(--tier, #fff);
+}
+
+.songPlate b {
+  font-family: var(--font);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+
+.songPlate span {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: inherit;
+}
+
+.songPlate.ez {
+  --tier: var(--ez);
+}
+
+.songPlate.hd {
+  --tier: var(--hd);
+}
+
+.songPlate.in {
+  --tier: var(--in);
+}
+
+.songPlate.at {
+  --tier: #d9c7ff;
+}
+
+/* 选中行与列表同角度，只是底色更实 + 右侧白牌 */
+.songCard.sel {
+  background: #0b0b12;
+  color: #fff;
+  transform: none;
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .5);
+  padding: 0;
+  margin: 0;
+}
+
+.songCard.sel .songMain {
+  padding: 8px 10px 8px 16px;
+}
+
+.songCard.sel .nm {
+  font-size: clamp(17px, 2.3vw, 21px);
+  font-weight: 800;
+}
+
+.songCard.sel .sub {
+  color: rgba(255, 255, 255, .5);
+}
+
+.songCard.sel .songPlate {
+  align-self: stretch;
+  margin: -1px 2px -1px 0;
+  padding: 0 16px;
+  background: #fff;
+  color: #0a0a12;
+}
+
+.songCard.sel .songPlate b,
+.songCard.sel .songPlate span {
+  color: #0a0a12;
+}
+
+.songCard.locked {
+  opacity: .38;
+  filter: grayscale(1);
+}
+
+/* ---- 右侧封面 ---- */
+.songPreview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(8px, 1.4vh, 14px);
+  min-width: 0;
+}
+
+.artWrap {
+  position: relative;
+  transform: skewX(-9deg);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, .6);
+}
+
+.previewArt {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  transform: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.previewArt::before {
+  opacity: .2;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .14) 0 2px, transparent 2px 11px);
+}
+
+.previewArt svg {
+  width: 42%;
+  height: 42%;
+  color: rgba(4, 4, 8, .55);
+  transform: none;
+}
+
+.artLv {
+  position: absolute;
+  right: 10px;
+  bottom: 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
+  transform: skewX(9deg);
+}
+
+/* ---- 难度条 + 分数条 ---- */
+.previewStrip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.diffChips {
+  display: flex;
+  gap: 3px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.diffPill {
+  flex: 0 0 auto;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .16);
+  color: rgba(255, 255, 255, .62);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  transform: skewX(-9deg);
+}
+
+.diffPill:hover {
+  background: rgba(255, 255, 255, .26);
+}
+
+.diffPill.on {
+  color: #06060a;
+  background: #fff;
+  border-color: transparent;
+}
+
+.stripBest {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 14px;
+  background: rgba(0, 0, 0, .5);
+  border-radius: 2px;
+  transform: skewX(-9deg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.stripBest>* {
+  transform: skewX(9deg);
+}
+
+.stripBest b {
+  font-family: var(--font);
+  font-size: clamp(19px, 2.6vw, 25px);
+  font-weight: 500;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.stripBest span {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(255, 255, 255, .55);
+  white-space: nowrap;
+}
+
+.stripBest em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: clamp(20px, 2.8vw, 26px);
+  font-weight: 800;
+  line-height: 1;
+  color: #f2f2f5;
+}
+
+/* ---- 底部：曲名 + 播放键 ---- */
+.previewFoot {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.previewInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1px;
+}
+
+.previewName {
+  margin: 0;
+  font-size: clamp(18px, 2.5vw, 24px);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.previewMeta {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, .48);
+}
+
+.playBtn {
+  appearance: none;
+  cursor: pointer;
+  flex: 0 0 auto;
+  width: 76px;
+  height: 54px;
+  border: 0;
+  border-radius: 2px;
+  background: #fff;
+  transform: skewX(-9deg);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .45);
+  transition: transform .16s var(--ease), background .16s var(--ease);
+}
+
+.playBtn i {
+  width: 0;
+  height: 0;
+  margin-left: 5px;
+  border-left: 18px solid #0a0a12;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+  transform: skewX(9deg);
+}
+
+.playBtn:hover {
+  background: #f0f7ff;
+}
+
+.playBtn:active {
+  transform: skewX(-9deg) scale(.95);
+}
+
+/* ---- 底栏 ---- */
+.startBottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  grid-template-columns: none;
+}
+
+.footerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.swipeHint {
+  text-align: left;
+  letter-spacing: .16em;
+}
+
+/* ---- 窄屏 ---- */
+@media (max-width: 760px) {
+  .menuTop {
+    gap: 8px;
+  }
+
+  .sortCell {
+    padding: 4px 9px;
+  }
+
+  .sortCell span {
+    display: none;
+  }
+
+  .pInfo b {
+    max-width: 84px;
+  }
+
+  .menuBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .songPreview {
+    order: -1;
+    display: flex;
+    gap: 7px;
+  }
+
+  .artWrap {
+    align-self: center;
+    width: min(100%, 340px);
+  }
+
+  .previewArt {
+    aspect-ratio: 3 / 2;
+    max-height: 24vh;
+  }
+
+  .previewName {
+    font-size: 17px;
+  }
+
+  .previewMeta {
+    display: none;
+  }
+
+  .playBtn {
+    width: 62px;
+    height: 46px;
+  }
+
+  .playBtn i {
+    border-left-width: 15px;
+    border-top-width: 10px;
+    border-bottom-width: 10px;
+  }
+
+  .songTrack {
+    padding-right: 12px;
+  }
+
+  .songCard {
+    padding: 5px 0 5px 10px;
+  }
+
+  .songCard.sel .songMain {
+    padding: 7px 8px 7px 12px;
+  }
+}
+
+/* 选中行同样是列表的斜度；白色难度牌跟着整行倾斜，牌里的数字再反向斜切保持水平 */
+.songCard.sel>* {
+  transform: skewX(9deg);
+}
+
+.songCard.sel .songPlate {
+  transform: none;
+}
+
+.songPlate b,
+.songPlate span {
+  display: block;
+  transform: skewX(9deg);
+}
+
+/* 小屏封面尺寸复位（覆盖更早的 64px 固定盒子） */
+@media (max-width: 760px) {
+  .previewArt {
+    width: 100%;
+    height: auto;
+    grid-area: auto;
+  }
+
+  .menuBody {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+/* 封面压暗一点，避免整块发白；标题与难度角标浮在最上层 */
+.previewArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(158deg, rgba(4, 6, 12, .02), rgba(4, 6, 12, .5));
+  pointer-events: none;
+}
+
+.previewArt svg {
+  position: relative;
+  z-index: 1;
+}
+
+.artLv {
+  z-index: 2;
+}
+
+#menu .menuBg {
+  filter: blur(58px) saturate(1.1) brightness(.42);
+  opacity: .95;
+}
+
+/* 改为「点选」后不再需要滚动吸附，避免列表被强行居中 */
+.songScroller {
+  scroll-snap-type: none;
+}
+
+.songCard {
+  scroll-snap-align: none;
+}
+
+/* 封面再压一层：参考图的封面都是深色插画，避免我们生成的渐变过于发白 */
+.previewArt::after {
+  background:
+    linear-gradient(158deg, rgba(4, 6, 12, .12), rgba(4, 6, 12, .74)),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 16px);
+}
+
+.previewArt::before {
+  opacity: .28;
+}
+
+/* 斜切行会向左溢出一点，给列表留出安全边距 */
+.songTrack {
+  padding-left: 14px;
+}
+
+/* 悬停时保持平行四边形，只提亮 */
+.songCard:hover {
+  background: rgba(30, 36, 52, .62);
+}
+
+/* AUTOPLAY：对应参考图里的 Mirror 按钮位置（难度条下方、左侧） */
+.mirrorBtn {
+  align-self: flex-start;
+  appearance: none;
+  cursor: pointer;
+  margin-top: -2px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .9);
+  color: #0a0a12;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  transform: skewX(-9deg);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+
+.mirrorBtn:hover {
+  background: #fff;
+}
+
+.mirrorBtn:active {
+  transform: skewX(-9deg) scale(.96);
+}
+
+/* 设置面板里的分组 */
+.setDivider {
+  height: 1px;
+  margin: 16px 0 12px;
+  background: rgba(255, 255, 255, .1);
+}
+
+.setLabel {
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .42);
+}
+
+.setRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+/* AUTOPLAY 是开关而不是立即开始：关闭时半透明，开启时白底 */
+.mirrorBtn {
+  background: rgba(255, 255, 255, .14);
+  color: rgba(255, 255, 255, .72);
+}
+
+.mirrorBtn.on {
+  background: #fff;
+  color: #0a0a12;
+}
+
+.mirrorBtn.on::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  vertical-align: middle;
 }
