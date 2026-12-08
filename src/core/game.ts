@@ -119,6 +119,8 @@ export function setLevel(i: number) {
   root.setProperty('--ac3', p.ac3 || '#5bc6e8');
   root.setProperty('--acFg', p.acFg || '#06212a');
   $('hudLevel').textContent = G.world.L.name;
+  const rateEl = $('hudRate');
+  if (rateEl) rateEl.textContent = (playRate === 1 ? '1.0' : String(playRate)) + '×';
   const diff = $('hudDiff');
   const tier = levelTier(G.world.L);
   diff.textContent = tier + ' ' + levelRating(G.world.L);

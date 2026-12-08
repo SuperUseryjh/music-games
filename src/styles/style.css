@@ -1,4 +1,4 @@
-﻿/* ---------------------------------------------------------------
+﻿﻿/* ---------------------------------------------------------------
    Beatline · Phigros 风格 UI（倾斜几何 / 高对比 / 等宽数字）
    约定：id / class 与 src/ui/*.ts 绑定，不要改名。
    --------------------------------------------------------------- */
@@ -2337,24 +2337,18 @@ body {
   margin-bottom: 8px;
 }
 
-/* AUTOPLAY 是开关而不是立即开始：关闭时半透明，开启时白底 */
-.mirrorBtn {
-  background: rgba(255, 255, 255, .14);
-  color: rgba(255, 255, 255, .72);
+/* HUD 右上角显示实际生效的曲速，方便确认倍速有没有应用 */
+.hudRate {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: rgba(255, 255, 255, .62);
+  align-self: flex-start;
 }
 
-.mirrorBtn.on {
-  background: #fff;
-  color: #0a0a12;
-}
-
-.mirrorBtn.on::after {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--cyan);
-  vertical-align: middle;
+.hudRight {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
